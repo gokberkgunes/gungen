@@ -51,11 +51,22 @@ func Run(data string) (err error) {
 	for {
 		w, h := screen.Size()
 		frame := a.draw(w, h)
+		start := time.Now()
 		if _, err := screen.Draw(frame, 0); err != nil {
 			if errors.Is(err, context.Canceled) {
 				return nil
 			}
 			return err
+		}
+		if time.Since(start) > 500*time.Millisecond {
+			if err := screen.DiscardInput(); err != nil {
+				if errors.Is(err, context.Canceled) || errors.Is(err, io.EOF) {
+					return nil
+				}
+				return err
+			}
+			a.say("Keys typed while the screen was stuck were ignored")
+			continue
 		}
 	events:
 		for {
