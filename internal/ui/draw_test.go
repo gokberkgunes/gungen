@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
@@ -176,4 +177,33 @@ func TestTallMonthShowsWrappedTitlesAndMoreItems(t *testing.T) {
 		}
 	}
 	t.Fatal("jumping to the last item left it outside the visible grid")
+}
+
+func TestCalendarUsesConfiguredWeekStartAndHeight(t *testing.T) {
+	a := newApp(nil, nil)
+	day, err := state.ParseDate("2026-12-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.goTo(day)
+	a.cfg.WeekStart = time.Sunday
+	a.cfg.MonthCellHeight = 6
+
+	const w, h = 120, 90
+	lines := a.draw(w, h)
+	if label := strings.TrimSpace(lineText(lines[1])); !strings.HasPrefix(label, "Sunday") {
+		t.Fatalf("configured first weekday: %q", label)
+	}
+	if at := 2 + 5*(6+1); !strings.HasPrefix(lineText(lines[at]), "└") {
+		t.Fatalf("configured cell height put the bottom border outside row %d", at)
+	}
+
+	a.key("2")
+	lines = a.draw(w, h)
+	if label := lineText(lines[0]); !strings.HasSuffix(label, "2026-11-29 – 2026-12-05") {
+		t.Fatalf("configured Week range: %q", label)
+	}
+	if !strings.HasPrefix(lineText(lines[h-3]), "└") {
+		t.Fatal("the Month height cap also applied to Week")
+	}
 }

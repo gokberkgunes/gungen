@@ -96,7 +96,7 @@ func (a *app) header(width int) term.Line {
 func (a *app) viewContext() string {
 	switch a.view {
 	case week:
-		first := weekBeginning(a.day, firstWeekday)
+		first := weekBeginning(a.day, a.cfg.WeekStart)
 		last := first.AddDate(0, 0, 6)
 		start, end := first.Format(state.DateFormat), last.Format(state.DateFormat)
 		if !validYear(first) {
@@ -120,12 +120,12 @@ func (a *app) cells() (columns int, keys []string) {
 		return len(boardStatuses), boardStatuses[:]
 	}
 	const daysPerWeek = 7
-	start, count := weekBeginning(a.day, firstWeekday), daysPerWeek
+	start, count := weekBeginning(a.day, a.cfg.WeekStart), daysPerWeek
 	if a.view == month {
 		first := a.day.AddDate(0, 0, 1-a.day.Day())
-		start = weekBeginning(first, firstWeekday)
+		start = weekBeginning(first, a.cfg.WeekStart)
 		days := first.AddDate(0, 1, -1).Day()
-		count = (weekdayColumn(first.Weekday(), firstWeekday) + days + daysPerWeek - 1) / daysPerWeek * daysPerWeek
+		count = (weekdayColumn(first.Weekday(), a.cfg.WeekStart) + days + daysPerWeek - 1) / daysPerWeek * daysPerWeek
 	}
 	keys = make([]string, count)
 	for i := range keys {
@@ -142,6 +142,9 @@ func (a *app) drawView(out []term.Line, width int) {
 	bands := len(keys) / columns
 	columnSpace := width - columns - 2
 	weekSpace := len(out) - 5 - bands
+	if limit := a.cfg.MonthCellHeight; a.view == month && limit > 0 && limit <= weekSpace/bands {
+		weekSpace = limit * bands
+	}
 	minWidth := 3
 	if a.view == kanban {
 		minWidth = 5
@@ -193,7 +196,7 @@ func (a *app) drawGrid(out []term.Line, keys []string, widths, heights []int) {
 		narrowest := widths[len(widths)-1]
 		fullNames := len("Wednesday")+a.cellPadding(narrowest) <= narrowest
 		for column, width := range widths {
-			weekday := time.Weekday((int(firstWeekday) + column) % 7)
+			weekday := time.Weekday((int(a.cfg.WeekStart) + column) % 7)
 			name := weekday.String()
 			padding := a.cellPadding(width)
 			if !fullNames {

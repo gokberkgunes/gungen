@@ -8,6 +8,7 @@ import (
 
 	"github.com/gokberkgunes/belgi"
 
+	"gungen/internal/config"
 	"gungen/internal/state"
 )
 
@@ -23,6 +24,7 @@ var boardStatuses = [...]string{state.Todo, state.Doing, state.Done}
 
 type app struct {
 	store     *state.Store
+	cfg       config.Config
 	items     []state.Item
 	undo      []state.Item
 	undoID    uint64
@@ -48,7 +50,7 @@ type app struct {
 
 func newApp(s *state.Store, items []state.Item) *app {
 	now := todayDate()
-	return &app{store: s, items: items, day: now, today: now, focused: true}
+	return &app{store: s, cfg: config.Default(), items: items, day: now, today: now, focused: true}
 }
 
 func (a *app) itemsFor(key string) []state.Item {

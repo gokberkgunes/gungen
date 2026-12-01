@@ -1,0 +1,6 @@
+# First day of the week in Month and Week. Options are monday and sunday.
+week_start = monday
+
+# Maximum lines per date in Month, including the date heading.
+# Use auto to fill the terminal.
+month_cell_height = auto

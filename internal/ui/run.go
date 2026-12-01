@@ -13,6 +13,7 @@ import (
 	"github.com/gokberkgunes/belgi/term"
 	"golang.org/x/sys/unix"
 
+	"gungen/internal/config"
 	"gungen/internal/state"
 )
 
@@ -23,6 +24,10 @@ func Run(data string) (err error) {
 		if err != nil {
 			return err
 		}
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return err
 	}
 	ctx, stopSignals := signal.NotifyContext(context.Background(),
 		syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT)
@@ -48,6 +53,7 @@ func Run(data string) (err error) {
 		return screen.Suspend(stop)
 	}
 	a := newApp(s, items)
+	a.cfg = cfg
 	for {
 		w, h := screen.Size()
 		frame := a.draw(w, h)

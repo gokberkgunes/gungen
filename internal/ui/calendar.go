@@ -18,8 +18,6 @@ func validYear(d time.Time) bool {
 	return d.Year() >= 1 && d.Year() <= 9999
 }
 
-const firstWeekday = time.Monday
-
 func weekdayColumn(day, first time.Weekday) int {
 	return (int(day) - int(first) + 7) % 7
 }

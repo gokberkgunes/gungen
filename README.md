@@ -44,6 +44,14 @@ vet and test gungen.
 
 Press `?` for keys, `q` to quit, or `Ctrl-Z` to suspend and `fg` to return.
 
+## Config
+
+Gungen creates `$XDG_CONFIG_HOME/gungen` or, when `XDG_CONFIG_HOME` is unset,
+`~/.config/gungen`. To change the defaults, put a file called `config` there.
+Weeks start on Monday and Month fills the available height by default. Set
+`week_start = sunday` to change the first day or `month_cell_height = 6` to
+limit each date to six lines, including its heading. See the [sample config](doc/config).
+
 ## Data
 
 Gungen starts with an empty calendar and task list when its database is
