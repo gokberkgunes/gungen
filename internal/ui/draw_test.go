@@ -1,0 +1,130 @@
+package ui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/gokberkgunes/belgi/term"
+
+	"gungen/internal/state"
+)
+
+func lineText(line term.Line) string {
+	var out strings.Builder
+	for _, segment := range line {
+		out.WriteString(segment.Text)
+	}
+	return strings.TrimRight(out.String(), " ")
+}
+
+func TestViewsDrawDistinctGrids(t *testing.T) {
+	a := newApp(nil, []state.Item{
+		{ID: 1, Kind: state.Task, Title: "Draft", Date: "2026-12-01", Status: state.Todo},
+		{ID: 2, Kind: state.Appointment, Title: "Call", Date: "2026-11-30", Start: "09:00"},
+		{ID: 3, Kind: state.Task, Title: "Review", Date: "2026-12-03", Status: state.Doing},
+		{ID: 4, Kind: state.Task, Title: "Ship", Status: state.Done},
+	})
+	date, err := state.ParseDate("2026-12-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.goTo(date)
+
+	const width, height = 134, 48
+	month := a.draw(width, height)
+	if got := lineText(month[0]); !strings.HasSuffix(got, "December 2026") {
+		t.Fatalf("month header: %q", got)
+	}
+	firstWeek := strings.Split(lineText(month[3]), "│")
+	if strings.TrimSpace(firstWeek[1]) != "" || strings.TrimSpace(firstWeek[2]) != "" ||
+		strings.TrimSpace(firstWeek[3]) != "01" {
+		t.Fatalf("December starts under Tuesday: %q", lineText(month[3]))
+	}
+	if got := strings.Count(lineText(month[7]), "┼"); got != 6 {
+		t.Fatalf("month has %d internal dividers between weeks, want 6", got)
+	}
+	if got := lineText(month[4]); !strings.Contains(got, "- Draft") || strings.Contains(got, "Call") {
+		t.Fatalf("first week in month: %q", got)
+	}
+	if got := lineText(month[27]); !strings.HasPrefix(got, "└") {
+		t.Fatalf("five four-row weeks should end on line 27: %q", got)
+	}
+
+	a.key("tab")
+	week := a.draw(width, height)
+	if got := lineText(week[0]); !strings.HasSuffix(got, "2026-11-29 – 2026-12-05") {
+		t.Fatalf("week header: %q", got)
+	}
+	if got := lineText(week[4]); !strings.Contains(got, "@09:00 Call") || !strings.Contains(got, "- Draft") {
+		t.Fatalf("week should show dates from both months: %q", got)
+	}
+	if got := lineText(week[height-3]); !strings.HasPrefix(got, "└") || strings.Count(got, "┴") != 6 {
+		t.Fatalf("week should fill the view with seven columns: %q", got)
+	}
+
+	a.key("tab")
+	board := a.draw(width, height)
+	if got := lineText(board[0]); !strings.HasSuffix(got, "New tasks · 2026-12-01") {
+		t.Fatalf("board header: %q", got)
+	}
+	for _, heading := range []string{"Todo (1)", "Doing (1)", "Done (1)"} {
+		if got := lineText(board[3]); !strings.Contains(got, heading) {
+			t.Errorf("board header %q missing from %q", heading, got)
+		}
+	}
+	if got := lineText(board[4]); !strings.Contains(got, "No date  Ship") || strings.Contains(got, "Call") {
+		t.Fatalf("board items: %q", got)
+	}
+}
+
+func TestTabsShowTheCurrentView(t *testing.T) {
+	a := newApp(nil, nil)
+	labels := []string{"1 Month", "2 Week", "3 Kanban"}
+	for _, width := range []int{23, 100} {
+		for current := range labels {
+			a.switchView(view(current))
+			line := a.draw(width, 24)[0]
+			for i, label := range labels {
+				var found bool
+				for _, segment := range line {
+					if strings.TrimSpace(segment.Text) == label {
+						found = true
+						active := segment.St.FG == accent.FG && segment.St.BG == selection
+						if active != (i == current) {
+							t.Errorf("width %d, tab %q has style %+v with %q selected", width, label, segment.St, labels[current])
+						}
+						break
+					}
+				}
+				if !found {
+					t.Errorf("width %d, tab %q missing in %q", width, label, lineText(line))
+				}
+			}
+		}
+	}
+}
+
+func TestWeekBoundsAndCompactMonth(t *testing.T) {
+	a := newApp(nil, nil)
+	a.key("2")
+	for _, date := range []string{"0001-01-01", "9999-12-31"} {
+		day, err := state.ParseDate(date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.goTo(day)
+		lines := a.draw(80, 24)
+		if title := lineText(lines[0]); !strings.Contains(title, date) || strings.Contains(title, "10000-") {
+			t.Errorf("week at %s has title %q", date, title)
+		}
+	}
+	a.key("1")
+	sixWeekMonth, err := state.ParseDate("2026-08-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.goTo(sixWeekMonth)
+	if got := lineText(a.draw(40, 19)[14]); !strings.HasPrefix(got, "└") {
+		t.Fatalf("compact six-week month should still show its grid: %q", got)
+	}
+}
