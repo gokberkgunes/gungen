@@ -140,19 +140,17 @@ func (a *app) cells() (columns int, keys []string) {
 func (a *app) drawView(out []term.Line, width int) {
 	columns, keys := a.cells()
 	bands := len(keys) / columns
-	cellWidth := (width - columns - 2) / columns
-	cellHeight := (len(out)-5)/bands - 1
+	columnSpace := width - columns - 2
+	weekSpace := len(out) - 5 - bands
 	minWidth := 3
-	if a.view == month {
-		cellHeight = min(cellHeight, 4)
-	} else if a.view == kanban {
+	if a.view == kanban {
 		minWidth = 5
 	}
 	a.itemRows = 0
-	if cellWidth < minWidth || cellHeight < 1 {
+	if columnSpace/columns < minWidth || weekSpace/bands < 1 {
 		out[1] = belgi.Fit(term.Text("Terminal too small · enlarge it or switch views", muted), width)
 	} else {
-		a.drawGrid(out, columns, keys, cellWidth, cellHeight)
+		a.drawGrid(out, keys, gridSizes(columnSpace, columns), gridSizes(weekSpace, bands))
 	}
 
 	out[len(out)-2] = clipLine(a.statusLine(), width)
@@ -178,29 +176,46 @@ func (a *app) shortcuts(width int) term.Line {
 	return belgi.Spread(left, help, width)
 }
 
-func (a *app) drawGrid(out []term.Line, columns int, keys []string, width, height int) {
+func gridSizes(space, count int) []int {
+	sizes := make([]int, count)
+	for i := range sizes {
+		sizes[i] = space / count
+		if i < space%count {
+			sizes[i]++
+		}
+	}
+	return sizes
+}
+
+func (a *app) drawGrid(out []term.Line, keys []string, widths, heights []int) {
 	if a.view != kanban {
 		days := term.Line{{Text: " "}}
-		for column := range columns {
+		narrowest := widths[len(widths)-1]
+		fullNames := len("Wednesday")+a.cellPadding(narrowest) <= narrowest
+		for column, width := range widths {
 			weekday := time.Weekday((int(firstWeekday) + column) % 7)
-			name := weekday.String()[:3]
-			style := muted
+			name := weekday.String()
+			padding := a.cellPadding(width)
+			if !fullNames {
+				name = name[:3]
+			}
+			style := term.Plain
 			if weekday == a.day.Weekday() {
 				style = accent
 			}
-			days = append(days, term.Seg{Text: name + strings.Repeat(" ", width-len(name)+1), St: style})
+			days = append(days, term.Seg{Text: strings.Repeat(" ", padding) + name +
+				strings.Repeat(" ", width-len(name)-padding+1), St: style})
 		}
 		out[1] = days
 	}
-	top := gridRule(columns, width, "┌", "┬", "┐")
-	middle := gridRule(columns, width, "├", "┼", "┤")
-	bottom := gridRule(columns, width, "└", "┴", "┘")
-	out[2] = top
+	out[2] = gridRule(widths, "┌", "┬", "┐")
+	middle := gridRule(widths, "├", "┼", "┤")
+	columns := len(widths)
 	row := 3
-	for band := 0; band < len(keys); band += columns {
+	for band, height := range heights {
 		cells := make([][]term.Line, columns)
-		for i, key := range keys[band : band+columns] {
-			cells[i] = a.drawCell(key, width, height)
+		for i, width := range widths {
+			cells[i] = a.drawCell(keys[band*columns+i], width, height)
 		}
 		for i := 0; i < height; i++ {
 			line := term.Line{{Text: "│", St: border}}
@@ -211,8 +226,8 @@ func (a *app) drawGrid(out []term.Line, columns int, keys []string, width, heigh
 			out[row+i] = line
 		}
 		row += height
-		if band+columns == len(keys) {
-			out[row] = bottom
+		if band == len(heights)-1 {
+			out[row] = gridRule(widths, "└", "┴", "┘")
 		} else {
 			out[row] = middle
 		}
@@ -220,9 +235,24 @@ func (a *app) drawGrid(out []term.Line, columns int, keys []string, width, heigh
 	}
 }
 
-func gridRule(columns, width int, left, join, right string) term.Line {
-	bar := strings.Repeat("─", width)
-	return term.Text(left+strings.Repeat(bar+join, columns-1)+bar+right, border)
+func gridRule(widths []int, left, join, right string) term.Line {
+	var line strings.Builder
+	line.WriteString(left)
+	for i, width := range widths {
+		if i > 0 {
+			line.WriteString(join)
+		}
+		line.WriteString(strings.Repeat("─", width))
+	}
+	line.WriteString(right)
+	return term.Text(line.String(), border)
+}
+
+func (a *app) cellPadding(width int) int {
+	if a.view == month && width >= 8 {
+		return 1
+	}
+	return 0
 }
 
 func (a *app) drawCell(key string, width, height int) []term.Line {
@@ -233,14 +263,26 @@ func (a *app) drawCell(key string, width, height int) []term.Line {
 	if selected {
 		cursor = a.cursor
 	}
+	padding := a.cellPadding(width)
 	visible := height - 1
-	showOverflow := len(list) > visible && visible > 1
+	canWrap := a.view == month && visible >= 3
+	entries := make([][]term.Line, len(list))
+	var linesNeeded int
+	for i, it := range list {
+		line := itemLine(it, a.view == kanban, false)
+		entries[i] = []term.Line{line}
+		if canWrap {
+			entries[i] = wrapMonthEntry(line, width-2*padding)
+		}
+		linesNeeded += len(entries[i])
+	}
+	showOverflow := linesNeeded > visible && visible > 1
 	if showOverflow {
 		visible--
 	}
-	start, end := cursor.Visible(len(list), visible)
+	start, end := cellWindow(&cursor, entries, visible)
 	if selected {
-		a.cursor, a.itemRows = cursor, visible
+		a.cursor, a.itemRows = cursor, end-start
 	}
 
 	var heading term.Line
@@ -266,21 +308,25 @@ func (a *app) drawCell(key string, width, height int) []term.Line {
 			style = accent
 		}
 		heading = term.Text(key[8:], style)
-		if hidden := len(list) - visible; visible < 2 && !showOverflow && hidden > 0 {
+		if hidden := len(list) - (end - start); !showOverflow && hidden > 0 {
 			heading = append(heading, term.Seg{Text: fmt.Sprintf(" +%d", hidden), St: muted})
 		}
 	}
-	rows[0] = cellLine(heading, width, selected && a.focused)
-	for i, it := range list[start:end] {
-		rows[1+i] = cellLine(itemLine(it, a.view == kanban, false), width, selected && a.focused && start+i == cursor.Index)
-	}
-	at := 1 + end - start
-	if showOverflow {
-		label := fmt.Sprintf("+%d more", len(list)-(end-start))
-		if term.Width(label) > width {
-			label = fmt.Sprintf("+%d", len(list)-(end-start))
+	rows[0] = cellLine(heading, width, padding, selected && a.focused)
+	at := 1
+	for i := start; i < end; i++ {
+		for _, line := range entries[i] {
+			rows[at] = cellLine(line, width, padding, selected && a.focused && i == cursor.Index)
+			at++
 		}
-		rows[at] = cellLine(term.Text(label, muted), width, false)
+	}
+	if showOverflow {
+		hidden := len(list) - (end - start)
+		label := fmt.Sprintf("+%d more", hidden)
+		if term.Width(label) > width-2*padding {
+			label = fmt.Sprintf("+%d", hidden)
+		}
+		rows[at] = cellLine(term.Text(label, muted), width, padding, false)
 		at++
 	}
 	for ; at < height; at++ {
@@ -289,8 +335,12 @@ func (a *app) drawCell(key string, width, height int) []term.Line {
 	return rows
 }
 
-func cellLine(line term.Line, width int, selected bool) term.Line {
-	line = clipLine(line, width)
+func cellLine(line term.Line, width, padding int, selected bool) term.Line {
+	line = clipLine(line, width-2*padding)
+	if padding > 0 {
+		pad := term.Seg{Text: strings.Repeat(" ", padding)}
+		line = append(append(term.Line{pad}, line...), pad)
+	}
 	if selected {
 		for i := range line {
 			line[i].St.BG = selection

@@ -1,9 +1,11 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
 
 	"gungen/internal/state"
@@ -39,17 +41,17 @@ func TestViewsDrawDistinctGrids(t *testing.T) {
 	if strings.TrimSpace(firstWeek[1]) != "" || strings.TrimSpace(firstWeek[2]) != "01" {
 		t.Fatalf("December starts under Tuesday: %q", lineText(month[3]))
 	}
-	if got := strings.Fields(lineText(month[1])); strings.Join(got, " ") != "Mon Tue Wed Thu Fri Sat Sun" {
+	if got := strings.Fields(lineText(month[1])); strings.Join(got, " ") != "Monday Tuesday Wednesday Thursday Friday Saturday Sunday" {
 		t.Fatalf("weekday order: %q", got)
 	}
-	if got := strings.Count(lineText(month[7]), "┼"); got != 6 {
+	if got := strings.Count(lineText(month[11]), "┼"); got != 6 {
 		t.Fatalf("month has %d internal dividers between weeks, want 6", got)
 	}
 	if got := lineText(month[4]); !strings.Contains(got, "- Draft") || strings.Contains(got, "Call") {
 		t.Fatalf("first week in month: %q", got)
 	}
-	if got := lineText(month[27]); !strings.HasPrefix(got, "└") {
-		t.Fatalf("five four-row weeks should end on line 27: %q", got)
+	if got := lineText(month[height-3]); !strings.HasPrefix(got, "└") {
+		t.Fatalf("month grid should extend to the footer: %q", got)
 	}
 
 	a.key("tab")
@@ -126,7 +128,7 @@ func TestWeekBoundsAndCompactMonth(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.goTo(sixWeekMonth)
-	if got := lineText(a.draw(40, 19)[14]); !strings.HasPrefix(got, "└") {
+	if got := lineText(a.draw(40, 19)[16]); !strings.HasPrefix(got, "└") {
 		t.Fatalf("compact six-week month should still show its grid: %q", got)
 	}
 }
@@ -136,4 +138,42 @@ func TestOvernightAppointmentLabel(t *testing.T) {
 	if got := itemTime(it); got != "22:00–01:00 (+1d)" {
 		t.Fatalf("overnight label: %q", got)
 	}
+}
+
+func TestTallMonthShowsWrappedTitlesAndMoreItems(t *testing.T) {
+	day, err := state.ParseDate("2026-12-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := []state.Item{{ID: 1, Kind: state.Task, Title: "Sediment Presentation", Date: "2026-12-01", Status: state.Todo}}
+	for id := 2; id <= 20; id++ {
+		items = append(items, state.Item{
+			ID: uint64(id), Kind: state.Task, Title: fmt.Sprintf("Task %02d", id),
+			Date: "2026-12-01", Status: state.Todo,
+		})
+	}
+	a := newApp(nil, items)
+	a.goTo(day)
+	const w, h = 120, 90
+	lines := a.draw(w, h)
+	if got := lineText(lines[4]); !strings.Contains(got, "- Sediment") {
+		t.Fatalf("first title line: %q", got)
+	}
+	if got := lineText(lines[5]); !strings.Contains(got, "Presentation") {
+		t.Fatalf("wrapped title line: %q", got)
+	}
+	if a.itemRows < 10 || !strings.Contains(lineText(lines[14]), "Task 10") {
+		t.Fatalf("only %d items fit in the first week", a.itemRows)
+	}
+	if got := belgi.Width(lines[h-3]); got != w-1 || !strings.HasPrefix(lineText(lines[h-3]), "└") {
+		t.Fatalf("tall month frame ends with width %d on row %d", got, h-3)
+	}
+	a.key("G")
+	lines = a.draw(w, h)
+	for _, line := range lines[:h-2] {
+		if strings.Contains(lineText(line), "Task 20") {
+			return
+		}
+	}
+	t.Fatal("jumping to the last item left it outside the visible grid")
 }

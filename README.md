@@ -3,7 +3,8 @@
 A Go terminal calendar and task manager built with [belgi](../belgi). Use
 the colored tabs to see which of the three full-screen views is active.
 
-- **Month** shows a Monday-first grid with tasks and appointments in each date.
+- **Month** uses the available terminal height for its Monday-first grid.
+  Long titles can wrap onto a second line when there is room.
 - **Week** shows seven day columns starting on Monday, with room for more items.
 - **Kanban** shows tasks in Todo, Doing, and Done columns.
 
