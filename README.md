@@ -22,21 +22,24 @@ vet and test gungen.
 ## Use
 
 - **Switch views.** Press `1`, `2`, or `3` for Month, Week, or Kanban.
-  `Tab` cycles through the views.
+  `Tab` and `Shift-Tab` cycle forward and backward through the views.
 - **Navigate.** Use `h/l` to move by day in Month and Week, or by column in
   Kanban. Use `j/k` to move by week in Month, or by item in Week and Kanban.
-  `J/K` selects items in any view. Use `[/]` to change the month or week,
-  `t` to jump to today, and `g` to go to a date. `/` filters the current view
-  by title or notes. `Esc` clears the filter.
+  `J/K` selects items in any view, `G` jumps to the last item, and
+  `PgUp/PgDn` scrolls by half a page. Use `[/]` to change the month or week,
+  `t` to jump to today, and `g` or `D` to go to a date. `/` filters the
+  current view by title or notes. `Esc` clears the filter.
 - **Add items.** Press `a` for a task or `m` for an appointment. New items use
   the selected date. Leave an appointment's times blank for an all-day entry.
   An end time earlier than the start ends the next day. Overnight appointments
   appear on their start date with `(+1d)` in the selected item's details.
   Use `Tab` to move between fields, `Enter` to save, or `Esc` to cancel.
+  After editing a field, press `y` at the discard prompt to close the form.
 - **Manage items.** Press `Enter` or `e` to edit an item. Tasks can have a
   priority from 1 to 3 and can be undated. `H/L` moves a task back or forward
-  through Todo, Doing, and Done. `Space` toggles completion. `x` asks before
-  deleting, and `u` undoes the last saved change in the current session.
+  through Todo, Doing, and Done. `s` cycles through those same statuses, and
+  `Space` toggles completion. `x` asks before deleting, and `u` undoes the last
+  saved change in the current session.
 
 Press `?` for keys, `q` to quit, or `Ctrl-Z` to suspend and `fg` to return.
 

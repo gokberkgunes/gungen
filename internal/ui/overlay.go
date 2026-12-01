@@ -72,7 +72,7 @@ func (a *app) drawForm(width, height int) ([]term.Line, string) {
 	case "Date":
 		detail = "YYYY-MM-DD"
 	case "Due date":
-		detail = "YYYY-MM-DD, or blank for the inbox"
+		detail = "YYYY-MM-DD, or leave blank for No date"
 	case "Start":
 		detail = "HH:MM, or blank for an all-day appointment"
 	case "End":
@@ -109,14 +109,17 @@ var bindings = []struct{ key, action string }{
 	{"h/l or ←/→", "Move a day in Month and Week, or a column in Kanban"},
 	{"j/k or ↓/↑", "Move a week in Month, or an item in Week and Kanban"},
 	{"J / K", "Next / previous item on the selected date or column"},
+	{"G / End", "Last item"},
+	{"PgUp / PgDn", "Scroll items by half a page"},
 	{"[ / ]", "Previous / next month or week"},
-	{"t / g", "Today / jump to a date"},
+	{"t / g / D", "Today / jump to a date (g or D)"},
 	{"/ / Esc", "Filter this view by title or notes / clear filter"},
 	{"a / m", "Add a task / appointment on the selected date"},
 	{"Enter / e", "Edit the selected item"},
 	{"H / L", "Move a task back / forward one status"},
 	{"Space / s", "Toggle completion / cycle task status"},
 	{"x / u", "Delete with confirmation / undo the last change"},
+	{"Ctrl-Z", "Suspend (fg to resume)"},
 	{"q / Ctrl-C", "Quit"},
 }
 
