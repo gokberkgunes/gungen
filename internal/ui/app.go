@@ -18,6 +18,8 @@ const (
 	month view = iota
 	week
 	kanban
+	planner
+	viewCount
 )
 
 var boardStatuses = [...]string{state.Todo, state.Doing, state.Done}
@@ -36,7 +38,7 @@ type app struct {
 	focused    bool
 	cursor     belgi.Cursor
 	itemRows   int
-	query      [3]string
+	query      [viewCount]string
 
 	form       *itemForm
 	prompt     *prompt
@@ -57,7 +59,7 @@ func (a *app) itemsFor(key string) []state.Item {
 	if key == "" {
 		return nil
 	}
-	var list []state.Item
+	var list, undated []state.Item
 	order := calendarOrder
 	if a.view == kanban {
 		order = taskOrder
@@ -68,6 +70,9 @@ func (a *app) itemsFor(key string) []state.Item {
 				continue
 			}
 		} else if it.Date != key {
+			if a.view == planner && it.Kind == state.Task && it.Date == "" && matches(it, a.query[a.view]) {
+				undated = append(undated, it)
+			}
 			continue
 		}
 		if matches(it, a.query[a.view]) {
@@ -75,7 +80,8 @@ func (a *app) itemsFor(key string) []state.Item {
 		}
 	}
 	slices.SortFunc(list, order)
-	return list
+	slices.SortFunc(undated, taskOrder)
+	return append(list, undated...)
 }
 
 func (a *app) currentKey() string {
@@ -110,12 +116,11 @@ func (a *app) follow(it state.Item) bool {
 			return false
 		}
 		a.gotoColumn(slices.Index(boardStatuses[:], it.Status))
-	} else {
-		if it.Date == "" {
-			return false
-		}
+	} else if it.Date != "" {
 		day, _ := state.ParseDate(it.Date)
 		a.goTo(day)
+	} else if a.view != planner {
+		return false
 	}
 	a.selectID(it.ID)
 	return true
@@ -274,15 +279,11 @@ func (a *app) navigate(k string) (quit bool) {
 	case "q":
 		return true
 	case "tab":
-		a.switchView((a.view + 1) % 3)
+		a.switchView((a.view + 1) % viewCount)
 	case "shift-tab":
-		a.switchView((a.view + 2) % 3)
-	case "1":
-		a.switchView(month)
-	case "2":
-		a.switchView(week)
-	case "3":
-		a.switchView(kanban)
+		a.switchView((a.view + viewCount - 1) % viewCount)
+	case "1", "2", "3", "4":
+		a.switchView(view(k[0] - '1'))
 	case "t":
 		a.goTo(a.today)
 	case "g", "D":
@@ -314,7 +315,7 @@ func (a *app) navigate(k string) (quit bool) {
 			step = -1
 		}
 		switch a.view {
-		case month:
+		case month, planner:
 			a.goTo(shiftMonth(a.day, step))
 		case week:
 			a.goTo(a.day.AddDate(0, 0, 7*step))
@@ -340,7 +341,7 @@ func (a *app) moveVertical(k string) {
 	case "K":
 		k = "k"
 	default:
-		if a.view == month {
+		if a.view == month || a.view == planner {
 			switch k {
 			case "j", "down":
 				a.goTo(a.day.AddDate(0, 0, 7))

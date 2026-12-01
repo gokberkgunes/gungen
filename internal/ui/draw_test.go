@@ -84,8 +84,15 @@ func TestViewsDrawDistinctGrids(t *testing.T) {
 
 func TestTabsShowTheCurrentView(t *testing.T) {
 	a := newApp(nil, nil)
-	labels := []string{"1 Month", "2 Week", "3 Kanban"}
-	for _, width := range []int{23, 100} {
+	for _, size := range []struct {
+		width  int
+		labels [viewCount]string
+	}{
+		{14, [viewCount]string{"1", "2", "3", "4"}},
+		{23, [viewCount]string{"1 Mo", "2 Wk", "3 Kb", "4 Pl"}},
+		{100, [viewCount]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"}},
+	} {
+		width, labels := size.width, size.labels
 		for current := range labels {
 			a.switchView(view(current))
 			line := a.draw(width, 24)[0]

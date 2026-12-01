@@ -59,8 +59,15 @@ func (a *app) draw(width, height int) []term.Line {
 }
 
 func (a *app) header(width int) term.Line {
+	labels := [...]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"}
+	switch {
+	case width < 19:
+		labels = [...]string{"1", "2", "3", "4"}
+	case width < 33:
+		labels = [...]string{"1 Mo", "2 Wk", "3 Kb", "4 Pl"}
+	}
 	var tabs term.Line
-	for i, name := range [...]string{"1 Month", "2 Week", "3 Kanban"} {
+	for i, name := range labels {
 		style := muted
 		if view(i) == a.view {
 			style = accent
@@ -68,7 +75,7 @@ func (a *app) header(width int) term.Line {
 				style.BG = selection
 			}
 		}
-		if width >= 30 {
+		if width >= 42 {
 			tabs = append(tabs, term.Seg{Text: " "}, term.Seg{Text: " " + name + " ", St: style})
 		} else {
 			if i > 0 {
@@ -78,9 +85,10 @@ func (a *app) header(width int) term.Line {
 		}
 	}
 
-	context := term.Text(a.viewContext()+" ", muted)
+	contextLabel := a.viewContext()
+	context := term.Text(contextLabel+" ", muted)
 	available := width - belgi.Width(tabs)
-	showContext := available > belgi.Width(context)+1
+	showContext := contextLabel != "" && available > belgi.Width(context)+1
 	if showContext {
 		available -= belgi.Width(context) + 1
 	}
@@ -108,6 +116,8 @@ func (a *app) viewContext() string {
 		return start + " – " + end
 	case kanban:
 		return "New tasks · " + a.day.Format(state.DateFormat)
+	case planner:
+		return ""
 	default:
 		return a.day.Format("January 2006")
 	}
@@ -121,7 +131,7 @@ func (a *app) cells() (columns int, keys []string) {
 	}
 	const daysPerWeek = 7
 	start, count := weekBeginning(a.day, a.cfg.WeekStart), daysPerWeek
-	if a.view == month {
+	if a.view != week {
 		first := a.day.AddDate(0, 0, 1-a.day.Day())
 		start = weekBeginning(first, a.cfg.WeekStart)
 		days := first.AddDate(0, 1, -1).Day()
@@ -138,6 +148,16 @@ func (a *app) cells() (columns int, keys []string) {
 }
 
 func (a *app) drawView(out []term.Line, width int) {
+	if a.view == planner {
+		copy(out[1:len(out)-2], a.drawPlanner(width, len(out)-3))
+	} else {
+		a.drawCalendarGrid(out, width)
+	}
+	out[len(out)-2] = clipLine(a.statusLine(), width)
+	out[len(out)-1] = a.shortcuts(width)
+}
+
+func (a *app) drawCalendarGrid(out []term.Line, width int) {
 	columns, keys := a.cells()
 	bands := len(keys) / columns
 	columnSpace := width - columns - 2
@@ -155,9 +175,6 @@ func (a *app) drawView(out []term.Line, width int) {
 	} else {
 		a.drawGrid(out, keys, gridSizes(columnSpace, columns), gridSizes(weekSpace, bands))
 	}
-
-	out[len(out)-2] = clipLine(a.statusLine(), width)
-	out[len(out)-1] = a.shortcuts(width)
 }
 
 func (a *app) shortcuts(width int) term.Line {
@@ -165,6 +182,7 @@ func (a *app) shortcuts(width int) term.Line {
 		{{"h/l", "day"}, {"j/k", "week"}, {"J/K", "item"}, {"[/]", "month"}},
 		{{"h/l", "day"}, {"j/k", "item"}, {"[/]", "week"}},
 		{{"h/l", "column"}, {"j/k", "task"}, {"H/L", "status"}},
+		{{"h/l", "day"}, {"j/k", "week"}, {"J/K", "item"}, {"[/]", "month"}},
 	}
 	common := [][2]string{{"a", "task"}, {"m", "appointment"}, {"x", "delete"}, {"t", "today"}, {"Tab", "view"}}
 	help := term.Line{{Text: "?", St: strong}, {Text: " help ", St: muted}}

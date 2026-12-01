@@ -1,12 +1,14 @@
 # gungen
 
 A Go terminal calendar and task manager built with [belgi](../belgi). Use
-the colored tabs to see which of the three full-screen views is active.
+the colored tabs to see which view is active.
 
 - **Month** uses the available terminal height for its Monday-first grid.
   Long titles can wrap onto a second line when there is room.
 - **Week** shows seven day columns starting on Monday, with room for more items.
 - **Kanban** shows tasks in Todo, Doing, and Done columns.
+- **Planner** pairs a compact month with the selected day's appointments and
+  scheduled tasks. It also lists undated tasks. A dot marks dates with items.
 
 ## Build
 
@@ -22,10 +24,11 @@ vet and test gungen.
 
 ## Use
 
-- **Switch views.** Press `1`, `2`, or `3` for Month, Week, or Kanban.
+- **Switch views.** Press `1`, `2`, `3`, or `4` for Month, Week, Kanban, or Planner.
   `Tab` and `Shift-Tab` cycle forward and backward through the views.
-- **Navigate.** Use `h/l` to move by day in Month and Week, or by column in
-  Kanban. Use `j/k` to move by week in Month, or by item in Week and Kanban.
+- **Navigate.** Use `h/l` to move by day in calendar views, or by column in
+  Kanban. Use `j/k` to move by week in Month and Planner, or by item in Week
+  and Kanban.
   `J/K` selects items in any view, `G` jumps to the last item, and
   `PgUp/PgDn` scrolls by half a page. Use `[/]` to change the month or week,
   `t` to jump to today, and `g` or `D` to go to a date. `/` filters the

@@ -104,10 +104,10 @@ func (a *app) drawPrompt(width, height int) ([]term.Line, string) {
 }
 
 var bindings = []struct{ key, action string }{
-	{"1 / 2 / 3", "Month / Week / Kanban"},
+	{"1 / 2 / 3 / 4", "Month / Week / Kanban / Planner"},
 	{"Tab / Shift-Tab", "Next / previous view"},
-	{"h/l or ←/→", "Move a day in Month and Week, or a column in Kanban"},
-	{"j/k or ↓/↑", "Move a week in Month, or an item in Week and Kanban"},
+	{"h/l or ←/→", "Move a day in calendar views, or a column in Kanban"},
+	{"j/k or ↓/↑", "Move a week in Month/Planner, or an item in Week/Kanban"},
 	{"J / K", "Next / previous item on the selected date or column"},
 	{"G / End", "Last item"},
 	{"PgUp / PgDn", "Scroll items by half a page"},
