@@ -1,9 +1,10 @@
 # gungen audit
 
-Some fixes belong in belgi, the terminal library in `../belgi`. Paths below
-starting with `../belgi/` are in that library.
+All findings below have been fixed in gungen or belgi. The descriptions and
+line numbers record the original behavior. Paths starting with `../belgi/`
+refer to the terminal library.
 
-## Open issues
+## Resolved issues
 
 ### Worth fixing
 
@@ -151,14 +152,14 @@ again. Print it once.
 
 ## Worth knowing
 
-- Neither gungen nor belgi is a git repository, so there's no history or
-  backup.
-- gungen doesn't import tkan's tasks. `internal/state/store_test.go` checks
-  this on purpose.
+- gungen and belgi have separate Git histories.
+- gungen starts empty when its database is missing.
 
 ## Checks
 
-`go vet ./...` and `go test ./...` pass in gungen and belgi. The four issues
-worth fixing, the startup errors, the Turkish search and the unknown option
-were confirmed by running gungen in a pseudo-terminal. The rest come from
-reading the code.
+`go vet ./...` and `go test -race ./...` pass in gungen and belgi.
+Pseudo-terminal checks confirmed that Escape preserves edits, stalled redraws
+discard queued keys, and SIGTERM, SIGHUP, SIGINT, and SIGQUIT exit in under a
+second even with blocked output. They also covered startup errors, overnight
+appointments, Turkish search, filtered saves, and help. An unknown option
+prints one diagnostic. Renderer tests cover emoji width, clipping, and alignment.
