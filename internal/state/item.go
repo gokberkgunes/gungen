@@ -72,8 +72,13 @@ func (it Item) Validate() error {
 				return fmt.Errorf("use HH:MM for times, or leave them blank for an all-day appointment")
 			}
 		}
-		if it.End != "" && (it.Start == "" || it.End <= it.Start) {
-			return fmt.Errorf("end time must be later than start time")
+		if it.End != "" {
+			if it.Start == "" {
+				return fmt.Errorf("enter a start time or clear the end time")
+			}
+			if it.End <= it.Start {
+				return fmt.Errorf("end time must be later than start time")
+			}
 		}
 	default:
 		return fmt.Errorf("unknown item kind %q", it.Kind)
