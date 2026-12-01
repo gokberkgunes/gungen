@@ -89,6 +89,10 @@ func TestEscapeKeepsUnsavedFormUntilConfirmed(t *testing.T) {
 		t.Fatal("canceling discard did not preserve the original draft")
 	}
 	a.key("esc")
+	if a.key("ctrl-c") || a.form == nil || a.form.discard {
+		t.Fatal("a key other than y closed the pending discard")
+	}
+	a.key("esc")
 	a.key("y")
 	if a.form != nil {
 		t.Fatal("confirming discard should close the form")

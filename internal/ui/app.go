@@ -232,7 +232,7 @@ func (a *app) newItem(kind string) {
 }
 
 func (a *app) key(k string) (quit bool) {
-	if k == "ctrl-c" {
+	if k == "ctrl-c" && (a.form == nil || !a.form.discard) {
 		return true
 	}
 	a.say("")
