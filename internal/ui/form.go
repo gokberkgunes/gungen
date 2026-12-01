@@ -180,10 +180,14 @@ func (a *app) handleForm(k string) {
 		if !a.edit(it) {
 			return
 		}
-		if !a.follow(it) && !a.failed {
-			if it.Kind == state.Appointment {
+		visible := a.follow(it)
+		if !a.failed {
+			switch {
+			case visible && !matches(it, a.query[a.view]):
+				a.say("Saved · hidden by the current filter")
+			case !visible && it.Kind == state.Appointment:
 				a.say("Appointment saved · view it in Month or Week")
-			} else {
+			case !visible:
 				a.say("Undated task saved · view it in Kanban")
 			}
 		}

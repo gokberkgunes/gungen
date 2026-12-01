@@ -94,3 +94,19 @@ func TestEscapeKeepsUnsavedFormUntilConfirmed(t *testing.T) {
 		t.Fatal("confirming discard should close the form")
 	}
 }
+
+func TestSaveReportsItemsHiddenByFilter(t *testing.T) {
+	s, items, err := state.Open(filepath.Join(t.TempDir(), "items.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	a := newApp(s, items)
+	a.query[a.view] = "other"
+	a.key("a")
+	a.paste("New task")
+	a.key("enter")
+	if len(a.items) != 1 || a.selected().ID != 0 || a.notice != "Saved · hidden by the current filter" {
+		t.Fatalf("saving under filter gave items %v, selection %v, notice %q", a.items, a.selected(), a.notice)
+	}
+}
