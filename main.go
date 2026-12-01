@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"gungen/internal/ui"
@@ -11,13 +12,13 @@ import (
 
 func run(args []string) error {
 	flags := flag.NewFlagSet("gungen", flag.ContinueOnError)
-	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "Usage: gungen [--data file]")
-		flags.PrintDefaults()
-	}
+	flags.SetOutput(io.Discard)
 	data := flags.String("data", "", "use a custom data file")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			flags.SetOutput(os.Stderr)
+			fmt.Fprintln(flags.Output(), "Usage: gungen [--data file]")
+			flags.PrintDefaults()
 			return nil
 		}
 		return err
