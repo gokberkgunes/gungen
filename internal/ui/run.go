@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -23,10 +24,16 @@ func Run(data string) (err error) {
 			return err
 		}
 	}
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTSTP)
-	defer signal.Stop(signals)
-	screen, err := term.Open()
+	ctx, stopSignals := signal.NotifyContext(context.Background(),
+		syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT)
+	defer stopSignals()
+	suspendSignals := make(chan os.Signal, 1)
+	signal.Notify(suspendSignals, syscall.SIGTSTP)
+	defer signal.Stop(suspendSignals)
+	screen, err := term.OpenContext(ctx)
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -45,15 +52,17 @@ func Run(data string) (err error) {
 		w, h := screen.Size()
 		frame := a.draw(w, h)
 		if _, err := screen.Draw(frame, 0); err != nil {
+			if errors.Is(err, context.Canceled) {
+				return nil
+			}
 			return err
 		}
 	events:
 		for {
 			select {
-			case sig := <-signals:
-				if sig != syscall.SIGTSTP {
-					return nil
-				}
+			case <-ctx.Done():
+				return nil
+			case <-suspendSignals:
 				if err := suspend(); err != nil {
 					return err
 				}
