@@ -415,7 +415,7 @@ func (a *app) handlePrompt(k string) {
 			}
 			a.goTo(date)
 		} else {
-			a.query[a.view] = strings.ToLower(value)
+			a.query[a.view] = value
 			a.cursor = belgi.Cursor{}
 		}
 		a.prompt = nil

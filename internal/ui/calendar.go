@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"strings"
 	"time"
+	"unicode"
 
 	"gungen/internal/state"
 )
@@ -65,8 +66,23 @@ func priorityOrder(n int) int {
 }
 
 func matches(it state.Item, query string) bool {
-	return query == "" || strings.Contains(strings.ToLower(it.Title), query) ||
-		strings.Contains(strings.ToLower(it.Notes), query)
+	if query == "" {
+		return true
+	}
+	query = foldSearch(query)
+	return strings.Contains(foldSearch(it.Title), query) ||
+		strings.Contains(foldSearch(it.Notes), query)
+}
+
+func foldSearch(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case 'I', 'İ', 'ı':
+			return 'i'
+		default:
+			return unicode.ToLower(r)
+		}
+	}, text)
 }
 
 func calendarOrder(a, b state.Item) int {

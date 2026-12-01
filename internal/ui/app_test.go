@@ -110,3 +110,15 @@ func TestSaveReportsItemsHiddenByFilter(t *testing.T) {
 		t.Fatalf("saving under filter gave items %v, selection %v, notice %q", a.items, a.selected(), a.notice)
 	}
 }
+
+func TestTurkishSearchMatchesDottedAndDotlessI(t *testing.T) {
+	it := state.Item{Title: "IŞIK", Notes: "İZMİR"}
+	for _, query := range []string{"ışık", "işik", "IŞIK", "İŞİK", "ızmır", "izmir"} {
+		if !matches(it, query) {
+			t.Errorf("query %q did not match %q or %q", query, it.Title, it.Notes)
+		}
+	}
+	if matches(it, "isik") {
+		t.Error("search discarded the distinction between s and ş")
+	}
+}
