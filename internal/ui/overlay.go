@@ -86,7 +86,11 @@ func (a *app) drawForm(width, height int) ([]term.Line, string) {
 		}
 		body = append(body, term.Text(" "+detail, muted))
 	}
-	return belgi.Frame(width, height, 0, title, body, nil, border), "Tab fields · Enter save · Esc cancel"
+	hints := "Tab fields · Enter save · Esc cancel"
+	if f.discard {
+		hints = "Discard changes? y discard · any other key keeps editing"
+	}
+	return belgi.Frame(width, height, 0, title, body, nil, border), hints
 }
 
 func (a *app) drawPrompt(width, height int) ([]term.Line, string) {

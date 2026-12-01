@@ -70,3 +70,27 @@ func TestMonthClampsAtLeapDay(t *testing.T) {
 		t.Fatalf("January 31 plus one month = %s", got)
 	}
 }
+
+func TestEscapeKeepsUnsavedFormUntilConfirmed(t *testing.T) {
+	a := newApp(nil, nil)
+	a.key("a")
+	a.key("esc")
+	if a.form != nil {
+		t.Fatal("an untouched form should close on Escape")
+	}
+	a.key("a")
+	a.paste("Working title")
+	a.key("esc")
+	if a.form == nil || !a.form.discard {
+		t.Fatal("Escape did not ask before discarding edits")
+	}
+	a.key("c")
+	if a.form == nil || a.form.discard || string(a.form.fields[0].input.text) != "Working title" {
+		t.Fatal("canceling discard did not preserve the original draft")
+	}
+	a.key("esc")
+	a.key("y")
+	if a.form != nil {
+		t.Fatal("confirming discard should close the form")
+	}
+}

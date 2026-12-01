@@ -69,7 +69,7 @@ func (a *app) paste(text string) {
 		}
 		return r
 	}, text))
-	if a.form != nil {
+	if a.form != nil && !a.form.discard {
 		a.form.fields[a.form.field].input.insert(r)
 	} else if a.prompt != nil {
 		a.prompt.input.insert(r)
@@ -89,16 +89,18 @@ type prompt struct {
 }
 
 type formField struct {
-	label string
-	input editor
+	label   string
+	initial string
+	input   editor
 }
 
 type itemForm struct {
-	base   state.Item
-	add    bool
-	fields []formField
-	field  int
-	offset int
+	base    state.Item
+	add     bool
+	fields  []formField
+	field   int
+	offset  int
+	discard bool
 }
 
 func makeForm(it state.Item, add bool) *itemForm {
@@ -121,7 +123,13 @@ func makeForm(it state.Item, add bool) *itemForm {
 }
 
 func (f *itemForm) append(label, value string) {
-	f.fields = append(f.fields, formField{label, makeEditor(value)})
+	f.fields = append(f.fields, formField{label: label, initial: value, input: makeEditor(value)})
+}
+
+func (f *itemForm) changed() bool {
+	return slices.ContainsFunc(f.fields, func(field formField) bool {
+		return field.initial != string(field.input.text)
+	})
 }
 
 func (f *itemForm) values() (state.Item, error) {
@@ -145,9 +153,20 @@ func (f *itemForm) values() (state.Item, error) {
 
 func (a *app) handleForm(k string) {
 	f := a.form
+	if f.discard {
+		f.discard = false
+		if k == "y" {
+			a.form = nil
+		}
+		return
+	}
 	switch k {
 	case "esc":
-		a.form = nil
+		if f.changed() {
+			f.discard = true
+		} else {
+			a.form = nil
+		}
 	case "tab", "down":
 		f.field = (f.field + 1) % len(f.fields)
 	case "shift-tab", "up":
