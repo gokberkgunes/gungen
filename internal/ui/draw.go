@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
@@ -95,7 +96,7 @@ func (a *app) header(width int) term.Line {
 func (a *app) viewContext() string {
 	switch a.view {
 	case week:
-		first := sunday(a.day)
+		first := weekBeginning(a.day, firstWeekday)
 		last := first.AddDate(0, 0, 6)
 		start, end := first.Format(state.DateFormat), last.Format(state.DateFormat)
 		if !validYear(first) {
@@ -112,19 +113,19 @@ func (a *app) viewContext() string {
 	}
 }
 
-// cells returns the dates in Sunday-first order, or the Kanban statuses.
+// cells returns the dates in week order, or the Kanban statuses.
 // Empty keys are unoccupied spaces at the edges of a calendar grid.
 func (a *app) cells() (columns int, keys []string) {
 	if a.view == kanban {
 		return len(boardStatuses), boardStatuses[:]
 	}
 	const daysPerWeek = 7
-	start, count := sunday(a.day), daysPerWeek
+	start, count := weekBeginning(a.day, firstWeekday), daysPerWeek
 	if a.view == month {
 		first := a.day.AddDate(0, 0, 1-a.day.Day())
-		start = sunday(first)
+		start = weekBeginning(first, firstWeekday)
 		days := first.AddDate(0, 1, -1).Day()
-		count = (int(first.Weekday()) + days + daysPerWeek - 1) / daysPerWeek * daysPerWeek
+		count = (weekdayColumn(first.Weekday(), firstWeekday) + days + daysPerWeek - 1) / daysPerWeek * daysPerWeek
 	}
 	keys = make([]string, count)
 	for i := range keys {
@@ -180,9 +181,11 @@ func (a *app) shortcuts(width int) term.Line {
 func (a *app) drawGrid(out []term.Line, columns int, keys []string, width, height int) {
 	if a.view != kanban {
 		days := term.Line{{Text: " "}}
-		for column, name := range [...]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"} {
+		for column := range columns {
+			weekday := time.Weekday((int(firstWeekday) + column) % 7)
+			name := weekday.String()[:3]
 			style := muted
-			if column == int(a.day.Weekday()) {
+			if weekday == a.day.Weekday() {
 				style = accent
 			}
 			days = append(days, term.Seg{Text: name + strings.Repeat(" ", width-len(name)+1), St: style})

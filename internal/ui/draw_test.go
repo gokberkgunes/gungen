@@ -36,9 +36,11 @@ func TestViewsDrawDistinctGrids(t *testing.T) {
 		t.Fatalf("month header: %q", got)
 	}
 	firstWeek := strings.Split(lineText(month[3]), "│")
-	if strings.TrimSpace(firstWeek[1]) != "" || strings.TrimSpace(firstWeek[2]) != "" ||
-		strings.TrimSpace(firstWeek[3]) != "01" {
+	if strings.TrimSpace(firstWeek[1]) != "" || strings.TrimSpace(firstWeek[2]) != "01" {
 		t.Fatalf("December starts under Tuesday: %q", lineText(month[3]))
+	}
+	if got := strings.Fields(lineText(month[1])); strings.Join(got, " ") != "Mon Tue Wed Thu Fri Sat Sun" {
+		t.Fatalf("weekday order: %q", got)
 	}
 	if got := strings.Count(lineText(month[7]), "┼"); got != 6 {
 		t.Fatalf("month has %d internal dividers between weeks, want 6", got)
@@ -52,7 +54,7 @@ func TestViewsDrawDistinctGrids(t *testing.T) {
 
 	a.key("tab")
 	week := a.draw(width, height)
-	if got := lineText(week[0]); !strings.HasSuffix(got, "2026-11-29 – 2026-12-05") {
+	if got := lineText(week[0]); !strings.HasSuffix(got, "2026-11-30 – 2026-12-06") {
 		t.Fatalf("week header: %q", got)
 	}
 	if got := lineText(week[4]); !strings.Contains(got, "@09:00 Call") || !strings.Contains(got, "- Draft") {

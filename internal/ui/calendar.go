@@ -18,8 +18,14 @@ func validYear(d time.Time) bool {
 	return d.Year() >= 1 && d.Year() <= 9999
 }
 
-func sunday(d time.Time) time.Time {
-	return d.AddDate(0, 0, -int(d.Weekday()))
+const firstWeekday = time.Monday
+
+func weekdayColumn(day, first time.Weekday) int {
+	return (int(day) - int(first) + 7) % 7
+}
+
+func weekBeginning(d time.Time, first time.Weekday) time.Time {
+	return d.AddDate(0, 0, -weekdayColumn(d.Weekday(), first))
 }
 
 func shiftMonth(d time.Time, delta int) time.Time {
