@@ -86,6 +86,9 @@ func (s *Store) load() ([]Item, error) {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
+	if errors.Is(err, unix.ELOOP) {
+		return nil, fmt.Errorf("%s: symbolic links are not supported. Use --data with the real file path", s.path)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -102,13 +105,19 @@ func readDatabase(r io.Reader) ([]Item, error) {
 	dec.DisallowUnknownFields()
 	var db database
 	if err := dec.Decode(&db); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil, fmt.Errorf("database file is empty")
+		}
 		return nil, err
 	}
 	if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
 		return nil, fmt.Errorf("unexpected data after the database")
 	}
-	if db.Version != 1 || db.Items == nil {
-		return nil, fmt.Errorf("invalid database or unsupported database version %d", db.Version)
+	if db.Version != 1 {
+		return nil, fmt.Errorf("unsupported database version %d", db.Version)
+	}
+	if db.Items == nil {
+		return nil, fmt.Errorf("missing items list")
 	}
 	ids := make(map[uint64]bool, len(db.Items))
 	for i, it := range db.Items {
