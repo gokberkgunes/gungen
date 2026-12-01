@@ -34,7 +34,11 @@ func itemTime(it state.Item) string {
 	if it.End == "" {
 		return it.Start
 	}
-	return it.Start + "–" + it.End
+	label := it.Start + "–" + it.End
+	if it.End < it.Start {
+		label += " (+1d)"
+	}
+	return label
 }
 
 func taskOrder(a, b state.Item) int {

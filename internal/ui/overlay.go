@@ -76,7 +76,7 @@ func (a *app) drawForm(width, height int) ([]term.Line, string) {
 	case "Start":
 		detail = "HH:MM, or blank for an all-day appointment"
 	case "End":
-		detail = "Optional HH:MM"
+		detail = "Optional HH:MM. Earlier times end the next day"
 	case "Priority":
 		detail = "1 is highest · blank for no priority"
 	}

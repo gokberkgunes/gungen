@@ -30,6 +30,8 @@ vet and test gungen.
   by title or notes. `Esc` clears the filter.
 - **Add items.** Press `a` for a task or `m` for an appointment. New items use
   the selected date. Leave an appointment's times blank for an all-day entry.
+  An end time earlier than the start ends the next day. Overnight appointments
+  appear on their start date with `(+1d)` in the selected item's details.
   Use `Tab` to move between fields, `Enter` to save, or `Esc` to cancel.
 - **Manage items.** Press `Enter` or `e` to edit an item. Tasks can have a
   priority from 1 to 3 and can be undated. `H/L` moves a task back or forward

@@ -128,3 +128,10 @@ func TestWeekBoundsAndCompactMonth(t *testing.T) {
 		t.Fatalf("compact six-week month should still show its grid: %q", got)
 	}
 }
+
+func TestOvernightAppointmentLabel(t *testing.T) {
+	it := state.Item{Start: "22:00", End: "01:00"}
+	if got := itemTime(it); got != "22:00–01:00 (+1d)" {
+		t.Fatalf("overnight label: %q", got)
+	}
+}
