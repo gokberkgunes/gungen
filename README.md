@@ -19,6 +19,15 @@ make
 ./gungen
 ```
 
+Build as your regular user with `make`. Then run `make install` for
+`~/.local/bin/gungen` or `sudo make install` for `/usr/local/bin/gungen`.
+Both install the existing binary and a sample config under the same prefix
+in `share/gungen/config.example`. Both also copy `doc/config` to the invoking
+user’s gungen config directory. A first install creates `config`. When
+`config` already exists, install refreshes `config.new` so you can compare
+and merge new defaults. Uninstall leaves both personal files in place. Use `make uninstall` or
+`sudo make uninstall` to remove the corresponding installation.
+
 The build targets Linux and uses the local belgi checkout. Run `make test` to
 vet and test gungen.
 
