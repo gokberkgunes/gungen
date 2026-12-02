@@ -269,6 +269,9 @@ func (a *app) key(k string) (quit bool) {
 			a.helpOffset -= a.helpPage
 		}
 	default:
+		if target, ok := a.cfg.Bindings[k]; ok {
+			k = target
+		}
 		return a.navigate(k)
 	}
 	return false
@@ -358,6 +361,14 @@ func (a *app) moveVertical(k string) {
 func (a *app) itemKey(k string) {
 	it := a.selected()
 	if it.ID == 0 {
+		if k == "enter" && a.cfg.EnterCreatesTask && a.view != kanban {
+			for _, item := range a.items {
+				if item.Date == a.currentKey() {
+					return
+				}
+			}
+			a.newItem(state.Task)
+		}
 		return
 	}
 	switch k {

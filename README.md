@@ -60,6 +60,12 @@ Weeks start on Monday and Month fills the available height by default. Set
 `week_start = sunday` to change the first day or `month_cell_height = 6` to
 limit each date to six lines, including its heading. See the [sample config](doc/config).
 
+Set `enter_creates_task = true` to open a new task with Enter on an empty day.
+Use `bind.n = a` to make `n` open the task form, or swap two keys by adding
+reciprocal bindings. Each binding maps a physical key to its default navigation
+action. The mappings are case-sensitive and apply in the four main views. Use
+`space` for the space bar. Forms and dialogs keep their usual keys.
+
 ## Data
 
 Gungen starts with an empty calendar and task list when its database is

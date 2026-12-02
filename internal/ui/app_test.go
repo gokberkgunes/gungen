@@ -126,3 +126,50 @@ func TestTurkishSearchMatchesDottedAndDotlessI(t *testing.T) {
 		t.Error("search discarded the distinction between s and ş")
 	}
 }
+
+func TestRepeatCompletionAndUndo(t *testing.T) {
+	s, _, err := state.Open(filepath.Join(t.TempDir(), "items.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	a := newApp(s, nil)
+	it := state.Item{ID: 1, Kind: state.Task, Title: "Review", Status: state.Todo, Date: "2024-01-31", Repeat: "monthly"}
+	if !a.edit(it) {
+		t.Fatal(a.notice)
+	}
+	a.follow(it)
+	a.key(" ")
+	if got := a.selected(); got.Date != "2024-02-29" || got.Status != state.Todo {
+		t.Fatalf("next occurrence = %+v", got)
+	}
+	a.key("u")
+	if got := a.selected(); got != it {
+		t.Fatalf("undo = %+v", got)
+	}
+}
+
+func TestEmptyDayEnterBinding(t *testing.T) {
+	a := newApp(nil, nil)
+	a.key("enter")
+	if a.form != nil {
+		t.Fatal("empty-day creation enabled by default")
+	}
+	a.cfg.EnterCreatesTask = true
+	a.cfg.Bindings = map[string]string{"N": "enter"}
+	a.key("N")
+	if a.form == nil || !a.form.add || a.form.base.Date != a.currentKey() {
+		t.Fatal("expected a task form for the selected date")
+	}
+	a.key("N")
+	if got := string(a.form.fields[0].input.text); got != "N" {
+		t.Fatalf("form input = %q", got)
+	}
+	a.form = nil
+	a.items = []state.Item{{ID: 1, Title: "Hidden", Date: a.currentKey()}}
+	a.query[a.view] = "other"
+	a.key("N")
+	if a.form != nil {
+		t.Fatal("created task on filtered occupied day")
+	}
+}

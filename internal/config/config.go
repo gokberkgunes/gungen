@@ -8,15 +8,19 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Config controls the week order and Month view height.
 type Config struct {
-	WeekStart       time.Weekday
-	MonthCellHeight int // Zero uses the available terminal height.
+	Bindings         map[string]string
+	EnterCreatesTask bool
+	WeekStart        time.Weekday
+	MonthCellHeight  int // Zero uses the available terminal height.
 }
 
 func Default() Config {
@@ -62,8 +66,27 @@ func parse(r io.Reader) (Config, error) {
 		if !ok {
 			return Config{}, fmt.Errorf("line %d: expected key = value", n)
 		}
-		value = strings.ToLower(strings.TrimSpace(value))
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if physical, ok := strings.CutPrefix(key, "bind."); ok {
+			if !bindKey(physical) || !bindKey(value) || physical == "ctrl-c" || physical == "ctrl-z" {
+				return Config{}, fmt.Errorf("line %d: invalid key binding", n)
+			}
+			if c.Bindings == nil {
+				c.Bindings = make(map[string]string)
+			}
+			c.Bindings[keyText(physical)] = keyText(value)
+			continue
+		}
+		value = strings.ToLower(value)
 		switch strings.TrimSpace(key) {
+		case "enter_creates_task":
+			switch value {
+			case "true", "false":
+				c.EnterCreatesTask = value == "true"
+			default:
+				return Config{}, fmt.Errorf("line %d: enter_creates_task must be true or false", n)
+			}
 		case "week_start":
 			switch value {
 			case "monday":
@@ -88,4 +111,16 @@ func parse(r io.Reader) (Config, error) {
 		}
 	}
 	return c, scanner.Err()
+}
+
+func bindKey(key string) bool {
+	return utf8.ValidString(key) && utf8.RuneCountInString(key) == 1 ||
+		slices.Contains(strings.Fields("space enter esc tab shift-tab up down left right home end pgup pgdn"), key)
+}
+
+func keyText(key string) string {
+	if key == "space" {
+		return " "
+	}
+	return key
 }

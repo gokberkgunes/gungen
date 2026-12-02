@@ -4,3 +4,12 @@ week_start = monday
 # Maximum lines per date in Month, including the date heading.
 # Use auto to fill the terminal.
 month_cell_height = auto
+
+# Open a dated task form with Enter when the day has no entries.
+enter_creates_task = false
+
+# Map a physical key to a default navigation key (case-sensitive).
+# Forms, prompts and confirmation dialogs keep their usual keys.
+# bind.n = a
+# bind.a = m
+# bind.space = enter
