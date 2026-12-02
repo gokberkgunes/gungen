@@ -113,6 +113,7 @@ func makeForm(it state.Item, add bool) *itemForm {
 			priority = strconv.Itoa(it.Priority)
 		}
 		f.append("Priority", priority)
+		f.append("Repeat", it.Repeat)
 	} else {
 		f.append("Date", it.Date)
 		f.append("Start", it.Start)
@@ -137,6 +138,7 @@ func (f *itemForm) values() (state.Item, error) {
 	value := func(i int) string { return strings.TrimSpace(string(f.fields[i].input.text)) }
 	it.Title, it.Date = value(0), value(1)
 	if it.Kind == state.Task {
+		it.Repeat = strings.ToLower(value(3))
 		it.Priority = 0
 		if p := value(2); p != "" {
 			if len(p) != 1 || p[0] < '1' || p[0] > '3' {

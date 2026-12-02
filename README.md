@@ -47,6 +47,11 @@ vet and test gungen.
 
 Press `?` for keys, `q` to quit, or `Ctrl-Z` to suspend and `fg` to return.
 
+For a dated task, set **Repeat** to `daily`, `weekly`, `monthly`, or `yearly`.
+Completing it moves the due date forward one interval and returns it to Todo.
+Monthly and yearly repeats use the last day when the target month is shorter.
+Undo restores the previous due date and status.
+
 ## Config
 
 Gungen creates `$XDG_CONFIG_HOME/gungen` or, when `XDG_CONFIG_HOME` is unset,

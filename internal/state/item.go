@@ -26,6 +26,7 @@ type Item struct {
 	End      string `json:"end,omitempty"`
 	Status   string `json:"status,omitempty"`
 	Priority int    `json:"priority,omitempty"`
+	Repeat   string `json:"repeat,omitempty"`
 	Notes    string `json:"notes,omitempty"`
 }
 
@@ -43,6 +44,16 @@ func (it Item) Validate() error {
 	if it.Date != "" {
 		if _, err := ParseDate(it.Date); err != nil {
 			return err
+		}
+	}
+	if it.Repeat != "" {
+		if it.Kind != Task || it.Date == "" {
+			return fmt.Errorf("repeating tasks need a due date")
+		}
+		switch it.Repeat {
+		case "daily", "weekly", "monthly", "yearly":
+		default:
+			return fmt.Errorf("repeat must be blank, daily, weekly, monthly, or yearly")
 		}
 	}
 	switch it.Kind {

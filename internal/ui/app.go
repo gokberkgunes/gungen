@@ -392,6 +392,28 @@ func (a *app) changeStatus(it state.Item, k string) {
 		return
 	}
 	it.Status = boardStatuses[next]
+	if it.Status == state.Done && it.Repeat != "" {
+		date, err := state.ParseDate(it.Date)
+		if err != nil {
+			a.fail(err)
+			return
+		}
+		switch it.Repeat {
+		case "daily":
+			date = date.AddDate(0, 0, 1)
+		case "weekly":
+			date = date.AddDate(0, 0, 7)
+		case "monthly":
+			date = shiftMonth(date, 1)
+		case "yearly":
+			date = shiftMonth(date, 12)
+		}
+		if !validYear(date) {
+			a.fail(fmt.Errorf("next due date exceeds year 9999"))
+			return
+		}
+		it.Date, it.Status = date.Format(state.DateFormat), state.Todo
+	}
 	if a.edit(it) {
 		a.follow(it)
 	}
