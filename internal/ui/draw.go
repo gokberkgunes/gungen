@@ -44,9 +44,6 @@ func (a *app) draw(width, height int) []term.Line {
 		frame = belgi.Frame(width, height-2, 0, term.Text("Delete "+a.remove.Kind+"?", strong),
 			[]term.Line{term.Text(a.remove.Title, term.Plain)}, nil, border)
 		hints = "y delete · n / Esc cancel"
-	case a.help:
-		frame = a.drawHelp(width, height-2)
-		hints = "j/k scroll · Esc close"
 	default:
 		a.drawView(out, width)
 		return out
@@ -186,16 +183,14 @@ func (a *app) shortcuts(width int) term.Line {
 		{{"h/l", "day"}, {"j/k", "week"}, {"J/K", "item"}, {"[/]", "month"}},
 	}
 	common := [][2]string{{"a", "task"}, {"m", "appointment"}, {"x", "delete"}, {"t", "today"}, {"Tab", "view"}}
-	help := term.Line{{Text: "?", St: strong}, {Text: " help ", St: muted}}
-	available := width - belgi.Width(help) - 1
-	left := term.Line{{Text: " "}}
+	line := term.Line{{Text: " "}}
 	for _, hint := range append(perView[a.view], common...) {
-		if belgi.Width(left)+term.Width(hint[0])+term.Width(hint[1])+3 > available {
+		if belgi.Width(line)+term.Width(hint[0])+term.Width(hint[1])+3 > width {
 			break
 		}
-		left = append(left, term.Seg{Text: hint[0], St: strong}, term.Seg{Text: " " + hint[1] + "  ", St: muted})
+		line = append(line, term.Seg{Text: hint[0], St: strong}, term.Seg{Text: " " + hint[1] + "  ", St: muted})
 	}
-	return belgi.Spread(left, help, width)
+	return belgi.Fit(line, width)
 }
 
 func gridSizes(space, count int) []int {

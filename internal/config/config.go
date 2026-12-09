@@ -232,7 +232,6 @@ var actions = []action{
 	{"undo", []string{"u"}},
 	{"filter", []string{"/"}},
 	{"clear-filter", []string{"esc"}},
-	{"help", []string{"?"}},
 	{"quit", []string{"q"}},
 }
 

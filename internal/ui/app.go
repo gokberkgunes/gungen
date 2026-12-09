@@ -40,14 +40,11 @@ type app struct {
 	itemRows   int
 	query      [viewCount]string
 
-	form       *itemForm
-	prompt     *prompt
-	remove     state.Item
-	help       bool
-	helpOffset int
-	helpPage   int
-	notice     string
-	failed     bool
+	form   *itemForm
+	prompt *prompt
+	remove state.Item
+	notice string
+	failed bool
 }
 
 func newApp(s *state.Store, items []state.Item) *app {
@@ -255,19 +252,6 @@ func (a *app) key(k string) (quit bool) {
 		case "n", "esc":
 			a.remove = state.Item{}
 		}
-	case a.help:
-		switch k {
-		case "esc", "q", "?", "enter":
-			a.help = false
-		case "j", "down":
-			a.helpOffset++
-		case "k", "up":
-			a.helpOffset--
-		case "pgdn":
-			a.helpOffset += a.helpPage
-		case "pgup":
-			a.helpOffset -= a.helpPage
-		}
 	default:
 		if target, ok := a.cfg.Bindings[k]; ok {
 			if target == config.Unbound {
@@ -305,8 +289,6 @@ func (a *app) navigate(k string) (quit bool) {
 			a.query[a.view] = ""
 			a.cursor = belgi.Cursor{}
 		}
-	case "?":
-		a.help, a.helpOffset = true, 0
 	case "u":
 		a.revert()
 	case "enter", "e", "x", "H", "L", "s", " ":

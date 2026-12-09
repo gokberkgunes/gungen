@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strings"
-
 	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
 )
@@ -101,38 +99,4 @@ func (a *app) drawPrompt(width, height int) ([]term.Line, string) {
 	line := append(term.Line{{Text: " › ", St: accent}}, a.prompt.input.draw(width-5)...)
 	body := []term.Line{line, term.Text(" "+help, muted)}
 	return belgi.Frame(width, height, 0, term.Text(title, strong), body, nil, border), "Enter apply · Esc cancel"
-}
-
-var bindings = []struct{ key, action string }{
-	{"1 / 2 / 3 / 4", "Month / Week / Kanban / Planner"},
-	{"Tab / Shift-Tab", "Next / previous view"},
-	{"h/l or ←/→", "Move a day in calendar views, or a column in Kanban"},
-	{"j/k or ↓/↑", "Move a week in Month/Planner, or an item in Week/Kanban"},
-	{"J / K", "Next / previous item on the selected date or column"},
-	{"G / End", "Last item"},
-	{"PgUp / PgDn", "Scroll items by half a page"},
-	{"[ / ]", "Previous / next month or week"},
-	{"t / g / D", "Today / jump to a date (g or D)"},
-	{"/ / Esc", "Filter this view by title or notes / clear filter"},
-	{"a / m", "Add a task / appointment on the selected date"},
-	{"Enter / e", "Edit the selected item"},
-	{"H / L", "Move a task back / forward one status"},
-	{"Space / s", "Toggle completion / cycle task status"},
-	{"x / u", "Delete with confirmation / undo the last change"},
-	{"Ctrl-Z", "Suspend (fg to resume)"},
-	{"q / Ctrl-C", "Quit"},
-}
-
-func (a *app) drawHelp(width, height int) []term.Line {
-	inner := height - 2
-	a.helpPage = inner
-	a.helpOffset = min(max(a.helpOffset, 0), max(len(bindings)-inner, 0))
-	var body []term.Line
-	for _, b := range bindings[a.helpOffset:min(a.helpOffset+inner, len(bindings))] {
-		left := " " + b.key
-		label := min(18, max(8, width/3))
-		pad := strings.Repeat(" ", max(label-term.Width(left), 1))
-		body = append(body, term.Line{{Text: left + pad, St: accent}, {Text: b.action}})
-	}
-	return belgi.Frame(width, height, 0, term.Text("Keys", strong), body, nil, border)
 }
