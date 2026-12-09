@@ -21,12 +21,13 @@ make
 
 Build as your regular user with `make`. Then run `make install` for
 `~/.local/bin/gungen` or `sudo make install` for `/usr/local/bin/gungen`.
-Both install the existing binary and a sample config under the same prefix
-in `share/gungen/config.example`. Both also copy `doc/config` to the invoking
-user’s gungen config directory. A first install creates `config`. When
-`config` already exists, install refreshes `config.new` so you can compare
-and merge new defaults. Uninstall leaves both personal files in place. Use `make uninstall` or
-`sudo make uninstall` to remove the corresponding installation.
+Both copy `doc/config` to the invoking user’s `$XDG_CONFIG_HOME/gungen`,
+falling back to `~/.config/gungen` when the variable is unset or empty.
+Install creates `config` on first use and writes updates to `config.new` only
+when the existing `config` differs from `doc/config`. Run `make uninstall` or `sudo make uninstall` to
+remove the corresponding binary and any `config.new`. Your active `config`
+is preserved. If sudo clears your custom `XDG_CONFIG_HOME`, pass
+`XDG_CONFIG_HOME="$XDG_CONFIG_HOME"` as a make argument for both operations.
 
 The build targets Linux and uses the local belgi checkout. Run `make test` to
 vet and test gungen.
