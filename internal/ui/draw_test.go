@@ -85,33 +85,37 @@ func TestViewsDrawDistinctGrids(t *testing.T) {
 
 func TestTabsShowTheCurrentView(t *testing.T) {
 	a := newApp(nil, nil)
-	for _, size := range []struct {
-		width  int
-		labels [viewCount]string
-	}{
-		{14, [viewCount]string{"1", "2", "3", "4"}},
-		{23, [viewCount]string{"1 Mo", "2 Wk", "3 Kb", "4 Pl"}},
-		{100, [viewCount]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"}},
-	} {
-		width, labels := size.width, size.labels
-		for current := range labels {
-			a.switchView(view(current))
-			line := a.draw(width, 24)[0]
-			for i, label := range labels {
-				var found bool
-				for _, segment := range line {
-					if strings.TrimSpace(segment.Text) == label {
-						found = true
-						active := segment.St.FG == accent.FG && segment.St.BG == selection
-						if active != (i == current) {
-							t.Errorf("width %d, tab %q has style %+v with %q selected", width, label, segment.St, labels[current])
-						}
-						break
+	labels := [viewCount]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"}
+	for current := range labels {
+		a.switchView(view(current))
+		line := a.draw(minWidth, minHeight)[0]
+		for i, label := range labels {
+			var found bool
+			for _, segment := range line {
+				if strings.TrimSpace(segment.Text) == label {
+					found = true
+					active := segment.St.FG == accent.FG && segment.St.BG == selection
+					if active != (i == current) {
+						t.Errorf("tab %q has style %+v with %q selected", label, segment.St, labels[current])
 					}
+					break
 				}
-				if !found {
-					t.Errorf("width %d, tab %q missing in %q", width, label, lineText(line))
-				}
+			}
+			if !found {
+				t.Errorf("tab %q missing in %q", label, lineText(line))
+			}
+		}
+	}
+}
+
+func TestSmallTerminalKeepsTheMinimumLayout(t *testing.T) {
+	a := newApp(nil, nil)
+	for view := range viewCount {
+		a.switchView(view)
+		for _, size := range [][2]int{{0, 0}, {1, 1}, {minWidth - 1, minHeight}, {minWidth, minHeight - 1}} {
+			lines := a.draw(size[0], size[1])
+			if len(lines) != minHeight || belgi.Width(lines[0]) != minWidth {
+				t.Errorf("view %d at %dx%d drew %d lines, %d wide", view, size[0], size[1], len(lines), belgi.Width(lines[0]))
 			}
 		}
 	}
@@ -137,7 +141,7 @@ func TestWeekBoundsAndCompactMonth(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.goTo(sixWeekMonth)
-	if got := lineText(a.draw(40, 19)[16]); !strings.HasPrefix(got, "└") {
+	if got := lineText(a.draw(minWidth, minHeight)[minHeight-3]); !strings.HasPrefix(got, "└") {
 		t.Fatalf("compact six-week month should still show its grid: %q", got)
 	}
 }

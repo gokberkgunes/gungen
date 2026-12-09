@@ -10,6 +10,9 @@ the colored tabs to see which view is active.
 - **Planner** pairs a compact month with the selected day's appointments and
   scheduled tasks. It also lists undated tasks. A dot marks dates with items.
 
+The layout shrinks with the terminal down to 60 columns by 20 lines. A
+smaller terminal cuts off the right and bottom of that layout.
+
 ## Build
 
 Keep `belgi` and `gungen` in sibling directories. From `gungen`, run:

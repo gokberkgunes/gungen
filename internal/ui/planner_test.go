@@ -74,24 +74,19 @@ func TestPlannerShowsMonthAndThreeAgendaSections(t *testing.T) {
 	}
 }
 
-func TestPlannerStacksOnNarrowTerminals(t *testing.T) {
+func TestPlannerAtMinimumSize(t *testing.T) {
 	a := newApp(nil, []state.Item{{ID: 1, Kind: state.Task, Title: "Sort notes", Status: state.Todo}})
 	a.cfg.WeekStart = time.Sunday
 	a.key("4")
-	lines := a.draw(40, 24)
-	if line := lineText(lines[1]); strings.Contains(line, "┬") {
-		t.Fatalf("narrow planner should use one pane: %q", line)
+	lines := a.draw(minWidth, minHeight)
+	if line := lineText(lines[2]); !strings.Contains(line, "Su Mo Tu We Th Fr Sa") || !strings.Contains(line, "│") {
+		t.Fatalf("planner should keep its calendar beside the agenda and follow the week start: %q", line)
 	}
-	if line := lineText(lines[2]); !strings.Contains(line, "Su Mo Tu We Th Fr Sa") {
-		t.Fatalf("compact planner ignored the week start: %q", line)
-	}
-
 	a.key("G")
-	lines = a.draw(40, 8)
-	for _, line := range lines[1 : len(lines)-2] {
+	for _, line := range a.draw(minWidth, minHeight)[1 : minHeight-2] {
 		if strings.Contains(lineText(line), "Sort notes") {
 			return
 		}
 	}
-	t.Fatal("selected agenda item should remain visible at short heights")
+	t.Fatal("selected agenda item should remain visible at the minimum height")
 }

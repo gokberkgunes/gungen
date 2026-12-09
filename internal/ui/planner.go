@@ -13,35 +13,13 @@ import (
 func (a *app) drawPlanner(width, height int) []term.Line {
 	const calendarWidth = 25
 	title := term.Text(a.day.Format("January 2006"), strong)
-	if height < 3 {
-		return a.plannerAgenda(width, height)
-	}
-
-	rows := height - 2
-	if width >= 62 {
-		calendar := a.compactCalendar(calendarWidth)
-		if len(calendar) <= rows {
-			right := a.plannerAgenda(width-calendarWidth-3, rows)
-			return belgi.Frame(width, height, calendarWidth, title, calendar, right, border)
-		}
-	}
-
-	calendar := a.compactCalendar(width - 2)
-	if len(calendar) > 0 && len(calendar)+3 <= rows {
-		calendar = append(calendar, nil)
-	} else {
-		calendar = nil
-	}
-	agenda := a.plannerAgenda(width-2, rows-len(calendar))
-	return belgi.Frame(width, height, 0, title, append(calendar, agenda...), nil, border)
+	agenda := a.plannerAgenda(width-calendarWidth-3, height-2)
+	return belgi.Frame(width, height, calendarWidth, title, a.compactCalendar(calendarWidth), agenda, border)
 }
 
 func (a *app) compactCalendar(width int) []term.Line {
 	columns, keys := a.cells()
 	const cellWidth = 3
-	if width < columns*cellWidth {
-		return nil
-	}
 	padding := strings.Repeat(" ", (width-columns*cellWidth)/2)
 	headings := term.Line{{Text: padding}}
 	for i := range columns {
@@ -97,10 +75,6 @@ func agendaSection(item state.Item) int {
 func (a *app) plannerAgenda(width, height int) []term.Line {
 	date := a.day.Format("Monday, Jan 2")
 	heading := term.Text(" "+date, accent)
-	if height <= 1 {
-		a.itemRows = height
-		return []term.Line{clipLine(heading, width)}
-	}
 
 	items := a.itemsFor(a.currentKey())
 	a.itemRows = max(height-4, 1)

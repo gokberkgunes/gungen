@@ -23,15 +23,14 @@ var (
 	selection = term.Idx(238)
 )
 
+// The layout shrinks with the terminal down to this size. A smaller terminal
+// shows its top-left part: the screen drops whatever does not fit.
+const minWidth, minHeight = 60, 20
+
 func (a *app) draw(width, height int) []term.Line {
-	if width < 1 || height < 1 {
-		return nil
-	}
+	width, height = max(width, minWidth), max(height, minHeight)
 	out := make([]term.Line, height)
 	out[0] = a.header(width)
-	if height < 5 || width < 10 {
-		return out
-	}
 
 	var frame []term.Line
 	var hints string
@@ -57,15 +56,8 @@ func (a *app) draw(width, height int) []term.Line {
 }
 
 func (a *app) header(width int) term.Line {
-	labels := [...]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"}
-	switch {
-	case width < 19:
-		labels = [...]string{"1", "2", "3", "4"}
-	case width < 33:
-		labels = [...]string{"1 Mo", "2 Wk", "3 Kb", "4 Pl"}
-	}
 	var tabs term.Line
-	for i, name := range labels {
+	for i, name := range [...]string{"1 Month", "2 Week", "3 Kanban", "4 Planner"} {
 		style := muted
 		if view(i) == a.view {
 			style = accent
@@ -73,14 +65,7 @@ func (a *app) header(width int) term.Line {
 				style.BG = selection
 			}
 		}
-		if width >= 42 {
-			tabs = append(tabs, term.Seg{Text: " "}, term.Seg{Text: " " + name + " ", St: style})
-		} else {
-			if i > 0 {
-				tabs = append(tabs, term.Seg{Text: " "})
-			}
-			tabs = append(tabs, term.Seg{Text: name, St: style})
-		}
+		tabs = append(tabs, term.Seg{Text: " "}, term.Seg{Text: " " + name + " ", St: style})
 	}
 
 	contextLabel := a.viewContext()
@@ -163,16 +148,7 @@ func (a *app) drawCalendarGrid(out []term.Line, width int) {
 	if limit := a.cfg.MonthCellHeight; a.view == month && limit > 0 && limit <= weekSpace/bands {
 		weekSpace = limit * bands
 	}
-	minWidth := 3
-	if a.view == kanban {
-		minWidth = 5
-	}
-	a.itemRows = 0
-	if columnSpace/columns < minWidth || weekSpace/bands < 1 {
-		out[1] = belgi.Fit(term.Text("Terminal too small · enlarge it or switch views", muted), width)
-	} else {
-		a.drawGrid(out, keys, gridSizes(columnSpace, columns), gridSizes(weekSpace, bands))
-	}
+	a.drawGrid(out, keys, gridSizes(columnSpace, columns), gridSizes(weekSpace, bands))
 }
 
 func (a *app) shortcuts(width int) term.Line {
