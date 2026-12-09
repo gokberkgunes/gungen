@@ -2,8 +2,12 @@ GO = go
 PRIVILEGED := $(or $(SUDO_USER),$(SUDO_UID),$(filter 0,$(shell id -u)))
 PREFIX = $(if $(PRIVILEGED),/usr/local,$(HOME)/.local)
 BINDIR = $(PREFIX)/bin
-# Write personal config as the invoking user, even during a global install.
+# Gungen writes missing config files itself. A global install also writes
+# them, as the invoking user, and offers changed samples as .new files.
+CONFIG_FILES = gungen.conf input.conf
 AS_CONFIG_USER = $(if $(SUDO_USER),sudo -H -u "$(SUDO_USER)" --)
+CONFIG_DIR_SH = dir="$$1$${2:-$$HOME/.config}/gungen"; shift 2
+CONFIG_ARGS = sh "$(DESTDIR)" "$(XDG_CONFIG_HOME)" $(CONFIG_FILES)
 
 all: build
 
@@ -24,19 +28,23 @@ install:
 	@test -x gungen && test -f gungen || { echo "Run make as your regular user first." >&2; exit 1; }
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 gungen "$(DESTDIR)$(BINDIR)/gungen"
-	@$(AS_CONFIG_USER) sh -ec '\
-		dir="$$1$${2:-$$HOME/.config}/gungen"; \
-		umask 077; mkdir -p "$$dir"; \
-		file="$$dir/config"; \
-		if test -e "$$file" || test -L "$$file"; then \
-			if cmp -s doc/config "$$file"; then exit 0; fi; \
-			file="$$file.new"; \
-		fi; \
-		install -m 600 doc/config "$$file"' sh "$(DESTDIR)" "$(XDG_CONFIG_HOME)"
+ifneq ($(PRIVILEGED),)
+	@$(AS_CONFIG_USER) sh -ec '$(CONFIG_DIR_SH); umask 077; mkdir -p "$$dir"; \
+		for name; do \
+			file="$$dir/$$name"; \
+			if test -e "$$file" || test -L "$$file"; then \
+				if cmp -s "doc/$$name" "$$file"; then continue; fi; \
+				file="$$file.new"; \
+			fi; \
+			install -m 600 "doc/$$name" "$$file"; echo "Wrote $$file"; \
+		done' $(CONFIG_ARGS)
+endif
 
 uninstall:
 	$(RM) "$(DESTDIR)$(BINDIR)/gungen"
-	@$(AS_CONFIG_USER) sh -ec 'rm -f "$$1$${2:-$$HOME/.config}/gungen/config.new"' sh "$(DESTDIR)" "$(XDG_CONFIG_HOME)"
+ifneq ($(PRIVILEGED),)
+	@$(AS_CONFIG_USER) sh -ec '$(CONFIG_DIR_SH); for name; do rm -f "$$dir/$$name.new"; done' $(CONFIG_ARGS)
+endif
 
 clean:
 	$(RM) gungen

@@ -270,6 +270,9 @@ func (a *app) key(k string) (quit bool) {
 		}
 	default:
 		if target, ok := a.cfg.Bindings[k]; ok {
+			if target == config.Unbound {
+				return false
+			}
 			k = target
 		}
 		return a.navigate(k)

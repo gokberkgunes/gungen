@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"gungen/internal/config"
 	"gungen/internal/state"
 )
 
@@ -171,5 +172,28 @@ func TestEmptyDayEnterBinding(t *testing.T) {
 	a.key("N")
 	if a.form != nil {
 		t.Fatal("created task on filtered occupied day")
+	}
+}
+
+func TestKeyBindings(t *testing.T) {
+	a := newApp(nil, nil)
+	a.cfg.Bindings = map[string]string{"J": "tab", "K": "shift-tab", "tab": "J", "q": config.Unbound}
+	a.key("J")
+	if a.view != week {
+		t.Fatalf("J should switch to the next view, got %d", a.view)
+	}
+	a.key("tab")
+	if a.view != week {
+		t.Fatalf("tab bound to next-item switched to view %d", a.view)
+	}
+	a.key("K")
+	if a.view != month {
+		t.Fatalf("K should switch to the previous view, got %d", a.view)
+	}
+	if a.key("q") {
+		t.Fatal("q bound to none still quits")
+	}
+	if !a.key("ctrl-c") {
+		t.Fatal("ctrl-c should always quit")
 	}
 }

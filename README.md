@@ -21,12 +21,12 @@ make
 
 Build as your regular user with `make`. Then run `make install` for
 `~/.local/bin/gungen` or `sudo make install` for `/usr/local/bin/gungen`.
-Both copy `doc/config` to the invoking user’s `$XDG_CONFIG_HOME/gungen`,
-falling back to `~/.config/gungen` when the variable is unset or empty.
-Install creates `config` on first use and writes updates to `config.new` only
-when the existing `config` differs from `doc/config`. Run `make uninstall` or `sudo make uninstall` to
-remove the corresponding binary and any `config.new`. Your active `config`
-is preserved. If sudo clears your custom `XDG_CONFIG_HOME`, pass
+`make install` copies only the binary. `sudo make install` also installs
+`gungen.conf` and `input.conf` from the samples in `doc/` when they are
+missing. For an existing file that differs from its sample, it writes
+`gungen.conf.new` or `input.conf.new` next to it, so you can merge new defaults. Run `make uninstall` or `sudo make uninstall` to remove
+the corresponding binary. `sudo make uninstall` also removes the `.new` files.
+Your own config files stay. If sudo clears your custom `XDG_CONFIG_HOME`, pass
 `XDG_CONFIG_HOME="$XDG_CONFIG_HOME"` as a make argument for both operations.
 
 The build targets Linux and uses the local belgi checkout. Run `make test` to
@@ -64,11 +64,18 @@ Undo restores the previous due date and status.
 
 ## Config
 
-Gungen creates `$XDG_CONFIG_HOME/gungen` or, when `XDG_CONFIG_HOME` is unset,
-`~/.config/gungen`. To change the defaults, put a file called `config` there.
+Gungen keeps its config in `$XDG_CONFIG_HOME/gungen` or, when
+`XDG_CONFIG_HOME` is unset, `~/.config/gungen`. It reads two files there:
+
+- `gungen.conf` holds settings, one `setting = value` per line.
+- `input.conf` holds key bindings, one `key action` per line.
+
+On start, gungen writes any missing file from its sample, [gungen.conf](doc/gungen.conf)
+or [input.conf](doc/input.conf). It never changes an existing file.
+
 Weeks start on Monday and Month fills the available height by default. Set
 `week_start = sunday` to change the first day or `month_cell_height = 6` to
-limit each date to six lines. See the [sample config](doc/config).
+limit each date to six lines.
 
 Day numbers sit on each cell's top border so entries can use every line.
 Set `date_position` to `border-left`, `border-right`, `line` (a line of its
@@ -77,10 +84,16 @@ own), `top-right`, or `bottom-right`. Set `date_color` to a color name such as
 `default`. Today and the selected date keep the accent color.
 
 Set `enter_creates_task = true` to open a new task with Enter on an empty day.
-Use `bind.n = a` to make `n` open the task form, or swap two keys by adding
-reciprocal bindings. Each binding maps a physical key to its default navigation
-action. The mappings are case-sensitive and apply in the four main views. Use
-`space` for the space bar. Forms and dialogs keep their usual keys.
+
+In `input.conf`, each line binds a key to a named action. A new
+`input.conf` lists every default binding, as in the [sample](doc/input.conf),
+so you can rebind an action by changing its key. For example, change
+`tab next-view` to `J next-view` to switch views with Shift-j, then move
+`next-item` from `J` to another key: each key can appear only once. Deleting
+a line restores that key's default, and binding a key to `none` makes it do
+nothing. Keys are case-sensitive. Use `space` for the space bar and `ctrl-n`
+for Ctrl-N. Bindings apply in the four main views. Forms and dialogs keep
+their usual keys.
 
 ## Data
 
