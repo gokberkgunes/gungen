@@ -158,8 +158,8 @@ func TestSampleListsDefaultBindings(t *testing.T) {
 }
 
 func TestDateSettings(t *testing.T) {
-	got, err := settings("date_position = Top-Right\ndate_color = #FF8800 # orange\n# date_color = blue")
-	if err != nil || got.DatePosition != DateTopRight || got.DateColor != term.Hex("#ff8800") {
+	got, err := settings("date_position = Top-Right\ndate_color = Bright-Cyan # light\n# date_color = blue")
+	if err != nil || got.DatePosition != DateTopRight || got.DateColor != term.Idx(14) {
 		t.Fatalf("date settings = %+v, %v", got, err)
 	}
 	for value, want := range map[string]term.Color{
@@ -169,7 +169,7 @@ func TestDateSettings(t *testing.T) {
 			t.Errorf("date_color = %s gave %v, %v; want %v", value, got.DateColor, err, want)
 		}
 	}
-	for _, line := range []string{"date_position = middle", "date_color = 256", "date_color = pink", "date_color = #12345"} {
+	for _, line := range []string{"date_position = middle", "date_color = 256", "date_color = pink", "date_color = #ff8800"} {
 		if _, err := settings("week_start = monday\n" + line); err == nil || !strings.Contains(err.Error(), "line 2:") {
 			t.Errorf("%q returned %v", line, err)
 		}

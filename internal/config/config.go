@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/gokberkgunes/belgi/term"
@@ -132,7 +131,7 @@ func eachLine(r io.Reader, read func(n int, line string) error) error {
 // parseSettings reads gungen.conf, where each line is "setting = value".
 func parseSettings(c *Config, r io.Reader) error {
 	return eachLine(r, func(n int, line string) error {
-		line = uncomment(line)
+		line, _, _ = strings.Cut(line, "#")
 		if strings.TrimSpace(line) == "" {
 			return nil
 		}
@@ -177,7 +176,7 @@ func parseSettings(c *Config, r io.Reader) error {
 		case "date_color":
 			color, ok := parseColor(value)
 			if !ok {
-				return fmt.Errorf("line %d: date_color must be a color name, 0-255, #rrggbb or default", n)
+				return fmt.Errorf("line %d: date_color must be a color name, 0-255 or default", n)
 			}
 			c.DateColor = color
 		default:
@@ -272,22 +271,6 @@ func parseInput(c *Config, r io.Reader) error {
 	})
 }
 
-// uncomment drops a comment, which starts at #. A value may itself begin
-// with #, as in a #rrggbb color.
-func uncomment(line string) string {
-	key, value, ok := strings.Cut(line, "=")
-	if !ok || strings.Contains(key, "#") {
-		line, _, _ = strings.Cut(line, "#")
-		return line
-	}
-	if color, ok := strings.CutPrefix(strings.TrimLeftFunc(value, unicode.IsSpace), "#"); ok {
-		color, _, _ = strings.Cut(color, "#")
-		return key + "=#" + color
-	}
-	value, _, _ = strings.Cut(value, "#")
-	return key + "=" + value
-}
-
 func positionList() string {
 	names := make([]string, len(datePositions))
 	for i, position := range datePositions {
@@ -299,17 +282,13 @@ func positionList() string {
 var colorNames = strings.Fields("black red green yellow blue magenta cyan white")
 
 // parseColor reads a terminal color name, a "bright-" name, a 256-color
-// index, #rrggbb, or default for the terminal's own text color.
+// index, or default for the terminal's own text color.
 func parseColor(value string) (term.Color, bool) {
 	switch value {
 	case "default":
 		return 0, true
 	case "gray", "grey":
 		value = "bright-black"
-	}
-	if strings.HasPrefix(value, "#") {
-		color := term.Hex(value)
-		return color, color != 0
 	}
 	if index, err := strconv.Atoi(value); err == nil {
 		return term.Idx(index), index >= 0 && index <= 255
