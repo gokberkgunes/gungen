@@ -1,9 +1,23 @@
 # First day of the week in Month and Week. Options are monday and sunday.
 week_start = monday
 
-# Maximum lines per date in Month, including the date heading.
-# Use auto to fill the terminal.
+# Maximum lines per date in Month. With date_position = line, the date
+# itself takes one of them. Use auto to fill the terminal.
 month_cell_height = auto
+
+# Where Month and Week show each day number:
+#   border-left   on the cell's top border, at the left
+#   border-right  on the cell's top border, at the right
+#   line          on its own line above the entries
+#   top-right     inside the cell, to the right of the first entry
+#   bottom-right  inside the cell, in the bottom-right corner
+date_position = border-left
+
+# Color of day numbers in Month, Week and Planner. Today and the selected
+# date keep the accent color. Use black, red, green, yellow, blue, magenta,
+# cyan, white or gray, a bright- name such as bright-blue, a palette index
+# from 0 to 255, #rrggbb, or default for the terminal's text color.
+date_color = magenta
 
 # Open a dated task form with Enter when the day has no entries.
 enter_creates_task = false

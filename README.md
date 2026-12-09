@@ -68,7 +68,13 @@ Gungen creates `$XDG_CONFIG_HOME/gungen` or, when `XDG_CONFIG_HOME` is unset,
 `~/.config/gungen`. To change the defaults, put a file called `config` there.
 Weeks start on Monday and Month fills the available height by default. Set
 `week_start = sunday` to change the first day or `month_cell_height = 6` to
-limit each date to six lines, including its heading. See the [sample config](doc/config).
+limit each date to six lines. See the [sample config](doc/config).
+
+Day numbers sit on each cell's top border so entries can use every line.
+Set `date_position` to `border-left`, `border-right`, `line` (a line of its
+own), `top-right`, or `bottom-right`. Set `date_color` to a color name such as
+`yellow` or `bright-blue`, a palette index from 0 to 255, `#rrggbb`, or
+`default`. Today and the selected date keep the accent color.
 
 Set `enter_creates_task = true` to open a new task with Enter on an empty day.
 Use `bind.n = a` to make `n` open the task form, or swap two keys by adding

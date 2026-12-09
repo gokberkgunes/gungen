@@ -12,19 +12,37 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
+
+	"github.com/gokberkgunes/belgi/term"
 )
 
-// Config controls the week order and Month view height.
+// DatePosition is where Month and Week cells show their day number.
+type DatePosition string
+
+const (
+	DateBorderLeft  DatePosition = "border-left"  // On the cell's top border, at the left.
+	DateBorderRight DatePosition = "border-right" // On the cell's top border, at the right.
+	DateLine        DatePosition = "line"         // On its own line above the entries.
+	DateTopRight    DatePosition = "top-right"    // Inside the cell, beside the first entry.
+	DateBottomRight DatePosition = "bottom-right" // Inside the cell, beside the last row.
+)
+
+var datePositions = []DatePosition{DateBorderLeft, DateBorderRight, DateLine, DateTopRight, DateBottomRight}
+
+// Config controls the week order, Month view height and how dates appear.
 type Config struct {
 	Bindings         map[string]string
 	EnterCreatesTask bool
 	WeekStart        time.Weekday
 	MonthCellHeight  int // Zero uses the available terminal height.
+	DatePosition     DatePosition
+	DateColor        term.Color // Zero uses the terminal's text color.
 }
 
 func Default() Config {
-	return Config{WeekStart: time.Monday}
+	return Config{WeekStart: time.Monday, DatePosition: DateBorderLeft, DateColor: term.Idx(5)}
 }
 
 // Load makes the application's XDG config directory and reads its optional
@@ -58,7 +76,7 @@ func parse(r io.Reader) (Config, error) {
 	c := Default()
 	scanner := bufio.NewScanner(r)
 	for n := 1; scanner.Scan(); n++ {
-		line, _, _ := strings.Cut(scanner.Text(), "#")
+		line := uncomment(scanner.Text())
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
@@ -106,11 +124,75 @@ func parse(r io.Reader) (Config, error) {
 				return Config{}, fmt.Errorf("line %d: month_cell_height must be auto or a positive integer", n)
 			}
 			c.MonthCellHeight = height
+		case "date_position":
+			if !slices.Contains(datePositions, DatePosition(value)) {
+				return Config{}, fmt.Errorf("line %d: date_position must be one of %s", n, positionList())
+			}
+			c.DatePosition = DatePosition(value)
+		case "date_color":
+			color, ok := parseColor(value)
+			if !ok {
+				return Config{}, fmt.Errorf("line %d: date_color must be a color name, 0-255, #rrggbb or default", n)
+			}
+			c.DateColor = color
 		default:
 			return Config{}, fmt.Errorf("line %d: unknown setting %q", n, strings.TrimSpace(key))
 		}
 	}
 	return c, scanner.Err()
+}
+
+// uncomment drops a comment, which starts at #. A value may itself begin
+// with #, as in a #rrggbb color.
+func uncomment(line string) string {
+	key, value, ok := strings.Cut(line, "=")
+	if !ok || strings.Contains(key, "#") {
+		line, _, _ = strings.Cut(line, "#")
+		return line
+	}
+	if color, ok := strings.CutPrefix(strings.TrimLeftFunc(value, unicode.IsSpace), "#"); ok {
+		color, _, _ = strings.Cut(color, "#")
+		return key + "=#" + color
+	}
+	value, _, _ = strings.Cut(value, "#")
+	return key + "=" + value
+}
+
+func positionList() string {
+	names := make([]string, len(datePositions))
+	for i, position := range datePositions {
+		names[i] = string(position)
+	}
+	return strings.Join(names, ", ")
+}
+
+var colorNames = strings.Fields("black red green yellow blue magenta cyan white")
+
+// parseColor reads a terminal color name, a "bright-" name, a 256-color
+// index, #rrggbb, or default for the terminal's own text color.
+func parseColor(value string) (term.Color, bool) {
+	switch value {
+	case "default":
+		return 0, true
+	case "gray", "grey":
+		value = "bright-black"
+	}
+	if strings.HasPrefix(value, "#") {
+		color := term.Hex(value)
+		return color, color != 0
+	}
+	if index, err := strconv.Atoi(value); err == nil {
+		return term.Idx(index), index >= 0 && index <= 255
+	}
+	name, bright := strings.CutPrefix(value, "bright-")
+	index := slices.Index(colorNames, name)
+	if index < 0 {
+		return 0, false
+	}
+	if bright {
+		index += 8
+	}
+	return term.Idx(index), true
 }
 
 func bindKey(key string) bool {

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gokberkgunes/belgi/term"
 )
 
 func TestLoadXDGConfig(t *testing.T) {
@@ -28,7 +30,9 @@ func TestLoadXDGConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = Load()
-	if want := (Config{WeekStart: time.Sunday, MonthCellHeight: 6}); err != nil || !reflect.DeepEqual(got, want) {
+	want := Default()
+	want.WeekStart, want.MonthCellHeight = time.Sunday, 6
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("config = %+v, %v; want %+v", got, err, want)
 	}
 }
@@ -55,5 +59,24 @@ func TestNavigationPreferences(t *testing.T) {
 	got, err := parse(strings.NewReader("bind.N = H\nbind.space = enter\nenter_creates_task = true"))
 	if err != nil || got.Bindings["N"] != "H" || got.Bindings[" "] != "enter" || !got.EnterCreatesTask {
 		t.Fatalf("navigation preferences = %+v, %v", got, err)
+	}
+}
+
+func TestDateSettings(t *testing.T) {
+	got, err := parse(strings.NewReader("date_position = Top-Right\ndate_color = #FF8800 # orange\n# date_color = blue"))
+	if err != nil || got.DatePosition != DateTopRight || got.DateColor != term.Hex("#ff8800") {
+		t.Fatalf("date settings = %+v, %v", got, err)
+	}
+	for value, want := range map[string]term.Color{
+		"default": 0, "magenta": term.Idx(5), "bright-blue": term.Idx(12), "grey": term.Idx(8), "214": term.Idx(214),
+	} {
+		if got, err := parse(strings.NewReader("date_color = " + value)); err != nil || got.DateColor != want {
+			t.Errorf("date_color = %s gave %v, %v; want %v", value, got.DateColor, err, want)
+		}
+	}
+	for _, line := range []string{"date_position = middle", "date_color = 256", "date_color = pink", "date_color = #12345"} {
+		if _, err := parse(strings.NewReader("week_start = monday\n" + line)); err == nil || !strings.Contains(err.Error(), "line 2:") {
+			t.Errorf("%q returned %v", line, err)
+		}
 	}
 }

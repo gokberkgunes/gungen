@@ -8,6 +8,7 @@ import (
 	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
 
+	"gungen/internal/config"
 	"gungen/internal/state"
 )
 
@@ -229,15 +230,21 @@ func (a *app) drawGrid(out []term.Line, keys []string, widths, heights []int) {
 		}
 		out[1] = days
 	}
-	out[2] = gridRule(widths, "┌", "┬", "┐")
-	middle := gridRule(widths, "├", "┼", "┤")
 	columns := len(widths)
-	row := 3
+	alignRight := a.datePosition() == config.DateBorderRight
+	row := 2
 	for band, height := range heights {
 		cells := make([][]term.Line, columns)
+		labels := make([]term.Line, columns)
 		for i, width := range widths {
-			cells[i] = a.drawCell(keys[band*columns+i], width, height)
+			cells[i], labels[i] = a.drawCell(keys[band*columns+i], width, height)
 		}
+		if band == 0 {
+			out[row] = gridRule(widths, "┌", "┬", "┐", labels, alignRight)
+		} else {
+			out[row] = gridRule(widths, "├", "┼", "┤", labels, alignRight)
+		}
+		row++
 		for i := 0; i < height; i++ {
 			line := term.Line{{Text: "│", St: border}}
 			for _, cell := range cells {
@@ -247,26 +254,48 @@ func (a *app) drawGrid(out []term.Line, keys []string, widths, heights []int) {
 			out[row+i] = line
 		}
 		row += height
-		if band == len(heights)-1 {
-			out[row] = gridRule(widths, "└", "┴", "┘")
-		} else {
-			out[row] = middle
-		}
-		row++
 	}
+	out[row] = gridRule(widths, "└", "┴", "┘", nil, false)
 }
 
-func gridRule(widths []int, left, join, right string) term.Line {
-	var line strings.Builder
-	line.WriteString(left)
+// gridRule draws a horizontal grid line. Each column may carry a label,
+// such as the day number of the cell below the rule.
+func gridRule(widths []int, left, join, right string, labels []term.Line, alignRight bool) term.Line {
+	line := term.Line{{Text: left, St: border}}
 	for i, width := range widths {
 		if i > 0 {
-			line.WriteString(join)
+			line = append(line, term.Seg{Text: join, St: border})
 		}
-		line.WriteString(strings.Repeat("─", width))
+		var label term.Line
+		if i < len(labels) {
+			label = labels[i]
+		}
+		line = append(line, ruleLabel(label, width, alignRight)...)
 	}
-	line.WriteString(right)
-	return term.Text(line.String(), border)
+	return append(line, term.Seg{Text: right, St: border})
+}
+
+// ruleLabel sets a label into one column of a grid line, as "─ 08 ─────".
+// In narrow columns it drops the hidden-item count, then the spacing.
+func ruleLabel(label term.Line, width int, alignRight bool) term.Line {
+	if belgi.Width(label)+3 > width && len(label) > 1 {
+		label = label[:1]
+	}
+	labelWidth := belgi.Width(label)
+	if labelWidth == 0 || labelWidth > width {
+		return term.Line{{Text: strings.Repeat("─", width), St: border}}
+	}
+	lead, gap := 0, ""
+	if labelWidth+3 <= width {
+		lead, gap = 1, " "
+	}
+	trail := width - labelWidth - lead - 2*len(gap)
+	if alignRight {
+		lead, trail = trail, lead
+	}
+	line := term.Line{{Text: strings.Repeat("─", lead), St: border}, {Text: gap}}
+	line = append(line, label...)
+	return append(line, term.Seg{Text: gap}, term.Seg{Text: strings.Repeat("─", trail), St: border})
 }
 
 func (a *app) cellPadding(width int) int {
@@ -276,16 +305,38 @@ func (a *app) cellPadding(width int) int {
 	return 0
 }
 
-func (a *app) drawCell(key string, width, height int) []term.Line {
-	rows := make([]term.Line, height)
+// datePosition is where calendar cells show their day number. Kanban
+// columns always give their status heading its own line.
+func (a *app) datePosition() config.DatePosition {
+	if a.view == kanban {
+		return config.DateLine
+	}
+	return a.cfg.DatePosition
+}
+
+func (a *app) dateStyle(key string, selected bool) term.Style {
+	if selected || key == a.today.Format(state.DateFormat) {
+		return accent
+	}
+	return term.Style{FG: a.cfg.DateColor, Bold: true}
+}
+
+// drawCell returns the rows of one grid cell. With a border date position
+// it also returns the date label for the grid line above the cell.
+func (a *app) drawCell(key string, width, height int) (rows []term.Line, label term.Line) {
 	list := a.itemsFor(key)
 	selected := key == a.currentKey()
+	focused := selected && a.focused
 	cursor := belgi.Cursor{}
 	if selected {
 		cursor = a.cursor
 	}
 	padding := a.cellPadding(width)
-	visible := height - 1
+	position := a.datePosition()
+	visible := height
+	if position == config.DateLine {
+		visible--
+	}
 	canWrap := a.view == month && visible >= 3
 	entries := make([][]term.Line, len(list))
 	var linesNeeded int
@@ -310,65 +361,120 @@ func (a *app) drawCell(key string, width, height int) []term.Line {
 	switch {
 	case a.view == kanban:
 		style := strong
-		label := "Todo"
+		name := "Todo"
 		switch key {
 		case state.Doing:
-			style, label = warning, "Doing"
+			style, name = warning, "Doing"
 		case state.Done:
-			style, label = positive, "Done"
+			style, name = positive, "Done"
 		default:
 			if selected {
 				style = accent
 			}
 		}
 		style.Bold = true
-		heading = term.Line{{Text: label, St: style}, {Text: fmt.Sprintf(" (%d)", len(list)), St: muted}}
+		heading = term.Line{{Text: name, St: style}, {Text: fmt.Sprintf(" (%d)", len(list)), St: muted}}
 	case key != "":
-		style := strong
-		if selected || key == a.today.Format(state.DateFormat) {
-			style = accent
-		}
-		heading = term.Text(key[8:], style)
+		heading = term.Text(key[8:], a.dateStyle(key, selected))
 		if hidden := len(list) - (end - start); !showOverflow && hidden > 0 {
 			heading = append(heading, term.Seg{Text: fmt.Sprintf(" +%d", hidden), St: muted})
 		}
 	}
-	rows[0] = cellLine(heading, width, padding, selected && a.focused)
-	at := 1
+
+	// Collect each row's content first: corner positions share a row with
+	// an entry, so the date is only placed once the rows are known.
+	lines := make([]term.Line, 0, height)
+	marked := make([]bool, 0, height)
+	add := func(line term.Line, mark bool) {
+		lines, marked = append(lines, line), append(marked, mark)
+	}
+	if position == config.DateLine {
+		add(heading, false)
+	}
 	for i := start; i < end; i++ {
 		for _, line := range entries[i] {
-			rows[at] = cellLine(line, width, padding, selected && a.focused && i == cursor.Index)
-			at++
+			add(line, focused && i == cursor.Index)
 		}
 	}
 	if showOverflow {
 		hidden := len(list) - (end - start)
-		label := fmt.Sprintf("+%d more", hidden)
-		if term.Width(label) > width-2*padding {
-			label = fmt.Sprintf("+%d", hidden)
+		text := fmt.Sprintf("+%d more", hidden)
+		if term.Width(text) > width-2*padding {
+			text = fmt.Sprintf("+%d", hidden)
 		}
-		rows[at] = cellLine(term.Text(label, muted), width, padding, false)
-		at++
+		add(term.Text(text, muted), false)
 	}
-	for ; at < height; at++ {
-		rows[at] = belgi.Fit(nil, width)
+	for len(lines) < height {
+		add(nil, false)
 	}
-	return rows
+
+	corner := -1
+	if heading != nil {
+		switch position {
+		case config.DateTopRight:
+			corner = 0
+		case config.DateBottomRight:
+			corner = height - 1
+		case config.DateBorderLeft, config.DateBorderRight:
+			label = heading
+		}
+	}
+	rows = make([]term.Line, height)
+	for i, line := range lines {
+		if i == corner {
+			rows[i] = cornerLine(line, heading, width, padding, marked[i])
+		} else {
+			rows[i] = cellLine(line, width, padding, marked[i])
+		}
+	}
+	return rows, label
 }
 
 func cellLine(line term.Line, width, padding int, selected bool) term.Line {
-	line = clipLine(line, width-2*padding)
+	line = padCell(clipLine(line, width-2*padding), padding)
+	if selected {
+		highlight(line)
+	}
+	return line
+}
+
+// cornerLine right-aligns the date in a cell row and clips the row's own
+// content to the space left of it. A selected entry's highlight stops
+// before the date: dates are never painted.
+func cornerLine(line, date term.Line, width, padding int, selected bool) term.Line {
+	inner := width - 2*padding
+	if belgi.Width(date) > inner && len(date) > 1 {
+		date = date[:1]
+	}
+	date = belgi.Fit(date, min(belgi.Width(date), inner))
+	room := inner - belgi.Width(date)
+	pad := strings.Repeat(" ", padding)
+	left := term.Line{{Text: pad}}
+	if room > 1 {
+		left = append(append(left, clipLine(line, room-1)...), term.Seg{Text: " "})
+	} else {
+		left = append(left, belgi.Fit(nil, room)...)
+	}
+	if selected {
+		highlight(left)
+	}
+	return append(append(left, date...), term.Seg{Text: pad})
+}
+
+func padCell(line term.Line, padding int) term.Line {
 	if padding > 0 {
 		pad := term.Seg{Text: strings.Repeat(" ", padding)}
 		line = append(append(term.Line{pad}, line...), pad)
 	}
-	if selected {
-		for i := range line {
-			line[i].St.BG = selection
-			line[i].St.Dim = false
-		}
-	}
 	return line
+}
+
+// highlight marks a line as selected. It changes the line in place.
+func highlight(line term.Line) {
+	for i := range line {
+		line[i].St.BG = selection
+		line[i].St.Dim = false
+	}
 }
 
 func clipLine(line term.Line, width int) term.Line {

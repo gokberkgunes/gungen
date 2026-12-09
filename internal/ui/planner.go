@@ -69,18 +69,15 @@ func (a *app) compactCalendar(width int) []term.Line {
 				continue
 			}
 
-			style, markStyle := term.Plain, warning
+			style := term.Style{FG: a.cfg.DateColor}
 			if date == today || date == selected {
 				style = accent
-			}
-			if date == selected && a.focused {
-				style.BG, markStyle.BG = selection, selection
 			}
 			marker := " "
 			if marked[date] {
 				marker = "·"
 			}
-			line = append(line, term.Seg{Text: date[8:], St: style}, term.Seg{Text: marker, St: markStyle})
+			line = append(line, term.Seg{Text: date[8:], St: style}, term.Seg{Text: marker, St: warning})
 		}
 		lines = append(lines, line)
 	}
