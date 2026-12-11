@@ -4,14 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"os/signal"
-	"runtime"
 	"syscall"
 	"time"
 
 	"github.com/gokberkgunes/belgi/term"
-	"golang.org/x/sys/unix"
 
 	"gungen/internal/config"
 	"gungen/internal/state"
@@ -32,9 +29,6 @@ func Run(data string) (err error) {
 	ctx, stopSignals := signal.NotifyContext(context.Background(),
 		syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT)
 	defer stopSignals()
-	suspendSignals := make(chan os.Signal, 1)
-	signal.Notify(suspendSignals, syscall.SIGTSTP)
-	defer signal.Stop(suspendSignals)
 	screen, err := term.OpenContext(ctx)
 	if errors.Is(err, context.Canceled) {
 		return nil
@@ -49,9 +43,6 @@ func Run(data string) (err error) {
 	}
 	defer s.Close()
 
-	suspend := func() error {
-		return screen.Suspend(stop)
-	}
 	a := newApp(s, items)
 	a.cfg = cfg
 	for {
@@ -74,16 +65,10 @@ func Run(data string) (err error) {
 			a.say("Keys typed while the screen was stuck were ignored")
 			continue
 		}
-	events:
 		for {
 			select {
 			case <-ctx.Done():
 				return nil
-			case <-suspendSignals:
-				if err := suspend(); err != nil {
-					return err
-				}
-				break events
 			default:
 			}
 			event, err := screen.Next(250 * time.Millisecond)
@@ -106,11 +91,14 @@ func Run(data string) (err error) {
 				a.focused = true
 			case term.EventFocusOut:
 				a.focused = false
+			case term.EventQuit:
+				return nil
 			case term.EventPaste:
 				a.paste(event.Text)
 			case term.EventKey:
 				if event.Text == "ctrl-z" {
-					if err := suspend(); err != nil {
+					// belgi also delivers an outside SIGTSTP as ctrl-z.
+					if err := screen.Stop(); err != nil {
 						return err
 					}
 				} else if a.key(event.Text) {
@@ -120,12 +108,4 @@ func Run(data string) (err error) {
 			break
 		}
 	}
-}
-
-func stop() error {
-	// Deliver SIGSTOP to this thread so the terminal cannot reenter raw
-	// mode while a different thread is still processing the stop signal.
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	return unix.Tgkill(os.Getpid(), unix.Gettid(), unix.SIGSTOP)
 }
