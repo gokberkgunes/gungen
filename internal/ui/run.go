@@ -30,7 +30,7 @@ func Run(data string) (err error) {
 		syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT)
 	defer stopSignals()
 	screen, err := term.OpenContext(ctx)
-	if errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, term.ErrInterrupted) {
 		return nil
 	}
 	if err != nil {
@@ -50,14 +50,14 @@ func Run(data string) (err error) {
 		frame := a.draw(w, h)
 		start := time.Now()
 		if _, err := screen.Draw(frame, 0); err != nil {
-			if errors.Is(err, context.Canceled) {
+			if errors.Is(err, context.Canceled) || errors.Is(err, term.ErrInterrupted) {
 				return nil
 			}
 			return err
 		}
 		if time.Since(start) > 500*time.Millisecond {
 			if err := screen.DiscardInput(); err != nil {
-				if errors.Is(err, context.Canceled) || errors.Is(err, io.EOF) {
+				if (errors.Is(err, context.Canceled) || errors.Is(err, term.ErrInterrupted)) || errors.Is(err, io.EOF) {
 					return nil
 				}
 				return err
