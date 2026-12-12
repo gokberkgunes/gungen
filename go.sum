@@ -1,5 +1,5 @@
-github.com/gokberkgunes/belgi v0.1.0 h1:HSXx6ButlPDjzpsf4E4kOxnNDbA6n4xXN8S+vAsNNgE=
-github.com/gokberkgunes/belgi v0.1.0/go.mod h1:u1qGl9aHJBwXk2Xwf2CIXDSnbiZ6E2ktdgCBqeevzzI=
+github.com/gokberkgunes/belgi v0.1.1-0.20261212223615-cd821e21d341 h1:WljXdjmxMvI6FwKEz43BXhTjmueIHgTkSyNoFg0H6bw=
+github.com/gokberkgunes/belgi v0.1.1-0.20261212223615-cd821e21d341/go.mod h1:u1qGl9aHJBwXk2Xwf2CIXDSnbiZ6E2ktdgCBqeevzzI=
 golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
 golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
 golang.org/x/term v0.48.0 h1:G6UU1eiSB8nl3DzeUGt7Mg+2SctI8tPS6Z5/mBt6cOk=
