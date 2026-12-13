@@ -96,12 +96,7 @@ func Run(data string) (err error) {
 			case term.EventPaste:
 				a.paste(event.Text)
 			case term.EventKey:
-				if event.Text == "ctrl-z" {
-					// belgi also delivers an outside SIGTSTP as ctrl-z.
-					if err := screen.Stop(); err != nil {
-						return err
-					}
-				} else if a.key(event.Text) {
+				if a.key(event.Text) {
 					return nil
 				}
 			}

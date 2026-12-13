@@ -305,11 +305,11 @@ func parseColor(value string) (term.Color, bool) {
 }
 
 // bindKey reports whether key names a key gungen can receive and rebind.
-// Ctrl-C and Ctrl-Z always quit and suspend. The terminal sends Ctrl-H,
-// Ctrl-I, Ctrl-J and Ctrl-M as backspace, tab and enter.
+// Ctrl-C always quits. The terminal sends Ctrl-H, Ctrl-I, Ctrl-J and
+// Ctrl-M as backspace, tab and enter.
 func bindKey(key string) bool {
 	if letter, ok := strings.CutPrefix(key, "ctrl-"); ok {
-		return len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' && !strings.Contains("chijmz", letter)
+		return len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' && !strings.Contains("chijm", letter)
 	}
 	return utf8.ValidString(key) && utf8.RuneCountInString(key) == 1 ||
 		slices.Contains(strings.Fields("space enter esc tab shift-tab backspace delete up down left right home end pgup pgdn"), key)

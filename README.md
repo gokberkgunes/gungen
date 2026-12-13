@@ -58,8 +58,7 @@ vet and test gungen.
   `Space` toggles completion. `x` asks before deleting, and `u` undoes the last
   saved change in the current session.
 
-Press `q` to quit, or `Ctrl-Z` to suspend and `fg` to return. Your
-`input.conf` lists every key.
+Press `q` to quit. Your `input.conf` lists every key.
 
 For a dated task, set **Repeat** to `daily`, `weekly`, `monthly`, or `yearly`.
 Completing it moves the due date forward one interval and returns it to Todo.
