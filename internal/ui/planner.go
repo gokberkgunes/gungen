@@ -48,9 +48,10 @@ func (a *app) compactCalendar(width int) []term.Line {
 			}
 
 			style := term.Style{FG: a.cfg.DateColor}
-			if date == today || date == selected {
+			if date == selected {
 				style = accent
 			}
+			style.Underline = date == today
 			marker := " "
 			if marked[date] {
 				marker = "·"

@@ -84,7 +84,8 @@ limit each date to six lines.
 Day numbers sit on each cell's top border so entries can use every line.
 Set `date_position` to `border-left`, `border-right`, `line` (a line of its
 own), `top-right`, or `bottom-right`. Set `date_color` to a color name such as
-`yellow` or `bright-blue`, a palette number from 0 to 255, or `default`. Today and the selected date keep the accent color.
+`yellow` or `bright-blue`, a palette number from 0 to 255, or `default`.
+The selected date uses the accent color, and today is underlined.
 
 Set `enter_creates_task = true` to open a new task with Enter on an empty day.
 

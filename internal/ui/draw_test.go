@@ -275,7 +275,7 @@ func TestDateColor(t *testing.T) {
 	a := newApp(nil, nil)
 	a.cfg.DateColor = term.Idx(3)
 	a.goTo(day)
-	a.today = day.AddDate(1, 0, 0)
+	a.today = day.AddDate(0, 0, 1)
 	find := func(line term.Line, text string) term.Style {
 		for _, segment := range line {
 			if segment.Text == text {
@@ -288,13 +288,23 @@ func TestDateColor(t *testing.T) {
 	for _, view := range []string{"1", "2"} {
 		a.key(view)
 		rule := a.draw(120, 28)[2]
-		if got := find(rule, "02"); got.FG != a.cfg.DateColor || !got.Bold {
+		if got := find(rule, "03"); got.FG != a.cfg.DateColor || !got.Bold || got.Underline {
 			t.Errorf("view %s: date style %+v", view, got)
+		}
+		if got := find(rule, "02"); got.FG != a.cfg.DateColor || !got.Underline {
+			t.Errorf("view %s: today should keep its color and be underlined: %+v", view, got)
+		}
+		if got := find(rule, "01"); got.FG != accent.FG || got.Underline {
+			t.Errorf("view %s: selected date style %+v", view, got)
 		}
 	}
 	a.key("4")
-	if got := find(a.draw(100, 24)[3], "02"); got.FG != a.cfg.DateColor {
-		t.Errorf("planner date style %+v", got)
+	line := a.draw(100, 24)[3]
+	if got := find(line, "02"); got.FG != a.cfg.DateColor || !got.Underline {
+		t.Errorf("planner: today should keep its color and be underlined: %+v", got)
+	}
+	if got := find(line, "01"); got.FG != accent.FG || got.Underline {
+		t.Errorf("planner: selected date style %+v", got)
 	}
 }
 

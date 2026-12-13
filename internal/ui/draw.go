@@ -285,11 +285,15 @@ func (a *app) datePosition() config.DatePosition {
 	return a.cfg.DatePosition
 }
 
+// dateStyle shows the selected date in the accent color and underlines
+// today, so the two never look alike.
 func (a *app) dateStyle(key string, selected bool) term.Style {
-	if selected || key == a.today.Format(state.DateFormat) {
-		return accent
+	style := term.Style{FG: a.cfg.DateColor, Bold: true}
+	if selected {
+		style = accent
 	}
-	return term.Style{FG: a.cfg.DateColor, Bold: true}
+	style.Underline = key == a.today.Format(state.DateFormat)
+	return style
 }
 
 // drawCell returns the rows of one grid cell. With a border date position
