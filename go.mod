@@ -3,7 +3,7 @@ module gungen
 go 1.26.0
 
 require (
-	github.com/gokberkgunes/belgi v0.3.0
+	github.com/gokberkgunes/belgi v0.4.1
 	golang.org/x/sys v0.50.0
 )
 

@@ -1,6 +1,6 @@
 # gungen
 
-A Go terminal calendar and task manager built with [belgi](../belgi). Use
+A Go terminal calendar and task manager built with [belgi](https://github.com/gokberkgunes/belgi). Use
 the colored tabs to see which view is active.
 
 - **Month** uses the available terminal height for its Monday-first grid.
@@ -15,7 +15,7 @@ smaller terminal cuts off the right and bottom of that layout.
 
 ## Build
 
-Keep `belgi` and `gungen` in sibling directories. From `gungen`, run:
+From the `gungen` directory, run
 
 ```sh
 make
@@ -32,8 +32,8 @@ the corresponding binary. `sudo make uninstall` also removes the `.new` files.
 Your own config files stay. If sudo clears your custom `XDG_CONFIG_HOME`, pass
 `XDG_CONFIG_HOME="$XDG_CONFIG_HOME"` as a make argument for both operations.
 
-The build targets Linux and uses the local belgi checkout. Run `make test` to
-vet and test gungen.
+The build targets Linux. Go downloads the belgi release pinned in `go.mod`.
+Run `make test` to vet and test gungen.
 
 ## Use
 
