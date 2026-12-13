@@ -4,18 +4,18 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
+	"github.com/gokberkgunes/belgi/widget"
 )
 
 // wrapMonthEntry allows long titles a second line aligned under their
 // first. A compact column leaves the entry on a single, clipped line.
 func wrapMonthEntry(line term.Line, width int) []term.Line {
-	if belgi.Width(line) <= width {
+	if widget.Width(line) <= width {
 		return []term.Line{line}
 	}
 	prefix, title := line[:len(line)-1], line[len(line)-1]
-	indent := belgi.Width(prefix)
+	indent := widget.Width(prefix)
 	room := width - indent
 	if room < 4 {
 		return []term.Line{line}
@@ -40,7 +40,7 @@ func wrapMonthEntry(line term.Line, width int) []term.Line {
 
 // cellWindow accounts for wrapped entries while keeping the selected item
 // visible. Each entry in the window fits in the available rows.
-func cellWindow(cursor *belgi.Cursor, entries [][]term.Line, rows int) (start, end int) {
+func cellWindow(cursor *widget.Cursor, entries [][]term.Line, rows int) (start, end int) {
 	start, _ = cursor.Visible(len(entries), rows)
 	if rows == 0 {
 		return start, start

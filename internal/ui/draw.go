@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
+	"github.com/gokberkgunes/belgi/widget"
 
 	"gungen/internal/config"
 	"gungen/internal/state"
@@ -40,7 +40,7 @@ func (a *app) draw(width, height int) []term.Line {
 	case a.prompt != nil:
 		frame, hints = a.drawPrompt(width, height-2)
 	case a.remove.ID != 0:
-		frame = belgi.Frame(width, height-2, 0, term.Text("Delete "+a.remove.Kind+"?", strong),
+		frame = widget.Frame(width, height-2, 0, term.Text("Delete "+a.remove.Kind+"?", strong),
 			[]term.Line{term.Text(a.remove.Title, term.Plain)}, nil, border)
 		hints = "y delete · n / Esc cancel"
 	default:
@@ -51,7 +51,7 @@ func (a *app) draw(width, height int) []term.Line {
 	if a.notice != "" {
 		hints = a.notice
 	}
-	out[height-1] = belgi.Fit(term.Text(hints, a.noticeStyle()), width)
+	out[height-1] = widget.Fit(term.Text(hints, a.noticeStyle()), width)
 	return out
 }
 
@@ -70,18 +70,18 @@ func (a *app) header(width int) term.Line {
 
 	contextLabel := a.viewContext()
 	context := term.Text(contextLabel+" ", muted)
-	available := width - belgi.Width(tabs)
-	showContext := contextLabel != "" && available > belgi.Width(context)+1
+	available := width - widget.Width(tabs)
+	showContext := contextLabel != "" && available > widget.Width(context)+1
 	if showContext {
-		available -= belgi.Width(context) + 1
+		available -= widget.Width(context) + 1
 	}
 	if query := a.query[a.view]; query != "" && available >= 4 {
 		tabs = append(tabs, clipLine(term.Text("  /"+query, warning), available)...)
 	}
 	if showContext {
-		return belgi.Spread(tabs, context, width)
+		return widget.Spread(tabs, context, width)
 	}
-	return belgi.Fit(tabs, width)
+	return widget.Fit(tabs, width)
 }
 
 func (a *app) viewContext() string {
@@ -161,12 +161,12 @@ func (a *app) shortcuts(width int) term.Line {
 	common := [][2]string{{"a", "task"}, {"m", "appointment"}, {"x", "delete"}, {"t", "today"}, {"Tab", "view"}}
 	line := term.Line{{Text: " "}}
 	for _, hint := range append(perView[a.view], common...) {
-		if belgi.Width(line)+term.Width(hint[0])+term.Width(hint[1])+3 > width {
+		if widget.Width(line)+term.Width(hint[0])+term.Width(hint[1])+3 > width {
 			break
 		}
 		line = append(line, term.Seg{Text: hint[0], St: strong}, term.Seg{Text: " " + hint[1] + "  ", St: muted})
 	}
-	return belgi.Fit(line, width)
+	return widget.Fit(line, width)
 }
 
 func gridSizes(space, count int) []int {
@@ -249,10 +249,10 @@ func gridRule(widths []int, left, join, right string, labels []term.Line, alignR
 // ruleLabel sets a label into one column of a grid line, as "─ 08 ─────".
 // In narrow columns it drops the hidden-item count, then the spacing.
 func ruleLabel(label term.Line, width int, alignRight bool) term.Line {
-	if belgi.Width(label)+3 > width && len(label) > 1 {
+	if widget.Width(label)+3 > width && len(label) > 1 {
 		label = label[:1]
 	}
-	labelWidth := belgi.Width(label)
+	labelWidth := widget.Width(label)
 	if labelWidth == 0 || labelWidth > width {
 		return term.Line{{Text: strings.Repeat("─", width), St: border}}
 	}
@@ -302,7 +302,7 @@ func (a *app) drawCell(key string, width, height int) (rows []term.Line, label t
 	list := a.itemsFor(key)
 	selected := key == a.currentKey()
 	focused := selected && a.focused
-	cursor := belgi.Cursor{}
+	cursor := widget.Cursor{}
 	if selected {
 		cursor = a.cursor
 	}
@@ -418,17 +418,17 @@ func cellLine(line term.Line, width, padding int, selected bool) term.Line {
 // before the date: dates are never painted.
 func cornerLine(line, date term.Line, width, padding int, selected bool) term.Line {
 	inner := width - 2*padding
-	if belgi.Width(date) > inner && len(date) > 1 {
+	if widget.Width(date) > inner && len(date) > 1 {
 		date = date[:1]
 	}
-	date = belgi.Fit(date, min(belgi.Width(date), inner))
-	room := inner - belgi.Width(date)
+	date = widget.Fit(date, min(widget.Width(date), inner))
+	room := inner - widget.Width(date)
 	pad := strings.Repeat(" ", padding)
 	left := term.Line{{Text: pad}}
 	if room > 1 {
 		left = append(append(left, clipLine(line, room-1)...), term.Seg{Text: " "})
 	} else {
-		left = append(left, belgi.Fit(nil, room)...)
+		left = append(left, widget.Fit(nil, room)...)
 	}
 	if selected {
 		highlight(left)
@@ -453,10 +453,10 @@ func highlight(line term.Line) {
 }
 
 func clipLine(line term.Line, width int) term.Line {
-	if width > 0 && belgi.Width(line) > width {
-		return append(belgi.Fit(line, width-1), term.Seg{Text: "…"})
+	if width > 0 && widget.Width(line) > width {
+		return append(widget.Fit(line, width-1), term.Seg{Text: "…"})
 	}
-	return belgi.Fit(line, width)
+	return widget.Fit(line, width)
 }
 
 func (a *app) statusLine() term.Line {

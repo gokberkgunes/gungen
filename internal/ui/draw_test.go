@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
+	"github.com/gokberkgunes/belgi/widget"
 
 	"gungen/internal/config"
 	"gungen/internal/state"
@@ -114,8 +114,8 @@ func TestSmallTerminalKeepsTheMinimumLayout(t *testing.T) {
 		a.switchView(view)
 		for _, size := range [][2]int{{0, 0}, {1, 1}, {minWidth - 1, minHeight}, {minWidth, minHeight - 1}} {
 			lines := a.draw(size[0], size[1])
-			if len(lines) != minHeight || belgi.Width(lines[0]) != minWidth {
-				t.Errorf("view %d at %dx%d drew %d lines, %d wide", view, size[0], size[1], len(lines), belgi.Width(lines[0]))
+			if len(lines) != minHeight || widget.Width(lines[0]) != minWidth {
+				t.Errorf("view %d at %dx%d drew %d lines, %d wide", view, size[0], size[1], len(lines), widget.Width(lines[0]))
 			}
 		}
 	}
@@ -178,7 +178,7 @@ func TestTallMonthShowsWrappedTitlesAndMoreItems(t *testing.T) {
 	if a.itemRows < 10 || !strings.Contains(lineText(lines[13]), "Task 10") {
 		t.Fatalf("only %d items fit in the first week", a.itemRows)
 	}
-	if got := belgi.Width(lines[h-3]); got != w-1 || !strings.HasPrefix(lineText(lines[h-3]), "└") {
+	if got := widget.Width(lines[h-3]); got != w-1 || !strings.HasPrefix(lineText(lines[h-3]), "└") {
 		t.Fatalf("tall month frame ends with width %d on row %d", got, h-3)
 	}
 	a.key("G")

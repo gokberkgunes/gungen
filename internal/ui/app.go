@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gokberkgunes/belgi"
+	"github.com/gokberkgunes/belgi/widget"
 
 	"gungen/internal/config"
 	"gungen/internal/state"
@@ -36,7 +36,7 @@ type app struct {
 	view       view
 	column     int
 	focused    bool
-	cursor     belgi.Cursor
+	cursor     widget.Cursor
 	itemRows   int
 	query      [viewCount]string
 
@@ -131,7 +131,7 @@ func (a *app) goTo(day time.Time) {
 	if !day.Equal(a.day) {
 		a.day = day
 		if a.view != kanban {
-			a.cursor = belgi.Cursor{}
+			a.cursor = widget.Cursor{}
 		}
 	}
 }
@@ -139,14 +139,14 @@ func (a *app) goTo(day time.Time) {
 func (a *app) gotoColumn(column int) {
 	if column >= 0 && column < len(boardStatuses) && column != a.column {
 		a.column = column
-		a.cursor = belgi.Cursor{}
+		a.cursor = widget.Cursor{}
 	}
 }
 
 func (a *app) switchView(next view) {
 	if a.view != next {
 		a.view = next
-		a.cursor = belgi.Cursor{}
+		a.cursor = widget.Cursor{}
 	}
 }
 
@@ -287,7 +287,7 @@ func (a *app) navigate(k string) (quit bool) {
 	case "esc":
 		if a.query[a.view] != "" {
 			a.query[a.view] = ""
-			a.cursor = belgi.Cursor{}
+			a.cursor = widget.Cursor{}
 		}
 	case "u":
 		a.revert()
@@ -437,7 +437,7 @@ func (a *app) handlePrompt(k string) {
 			a.goTo(date)
 		} else {
 			a.query[a.view] = value
-			a.cursor = belgi.Cursor{}
+			a.cursor = widget.Cursor{}
 		}
 		a.prompt = nil
 	default:

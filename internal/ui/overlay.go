@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
+	"github.com/gokberkgunes/belgi/widget"
 )
 
 func (e editor) draw(width int) term.Line {
@@ -30,7 +30,7 @@ func (e editor) draw(width int) term.Line {
 			cursor = " " + cursor
 		}
 	}
-	return belgi.Fit(term.Line{
+	return widget.Fit(term.Line{
 		{Text: left},
 		{Text: cursor, St: term.Style{BG: selection, Bold: true}},
 		{Text: right},
@@ -57,7 +57,7 @@ func (a *app) drawForm(width, height int) ([]term.Line, string) {
 		if i == f.field {
 			style = accent
 		}
-		line := belgi.Fit(term.Text(" "+field.label, style), labelWidth)
+		line := widget.Fit(term.Text(" "+field.label, style), labelWidth)
 		if i == f.field {
 			line = append(line, field.input.draw(inner-labelWidth)...)
 		} else {
@@ -88,7 +88,7 @@ func (a *app) drawForm(width, height int) ([]term.Line, string) {
 	if f.discard {
 		hints = "Discard changes? y discard · any other key keeps editing"
 	}
-	return belgi.Frame(width, height, 0, title, body, nil, border), hints
+	return widget.Frame(width, height, 0, title, body, nil, border), hints
 }
 
 func (a *app) drawPrompt(width, height int) ([]term.Line, string) {
@@ -98,5 +98,5 @@ func (a *app) drawPrompt(width, height int) ([]term.Line, string) {
 	}
 	line := append(term.Line{{Text: " › ", St: accent}}, a.prompt.input.draw(width-5)...)
 	body := []term.Line{line, term.Text(" "+help, muted)}
-	return belgi.Frame(width, height, 0, term.Text(title, strong), body, nil, border), "Enter apply · Esc cancel"
+	return widget.Frame(width, height, 0, term.Text(title, strong), body, nil, border), "Enter apply · Esc cancel"
 }

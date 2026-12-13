@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gokberkgunes/belgi"
 	"github.com/gokberkgunes/belgi/term"
+	"github.com/gokberkgunes/belgi/widget"
 
 	"gungen/internal/state"
 )
@@ -14,7 +14,7 @@ func (a *app) drawPlanner(width, height int) []term.Line {
 	const calendarWidth = 25
 	title := term.Text(a.day.Format("January 2006"), strong)
 	agenda := a.plannerAgenda(width-calendarWidth-3, height-2)
-	return belgi.Frame(width, height, calendarWidth, title, a.compactCalendar(calendarWidth), agenda, border)
+	return widget.Frame(width, height, calendarWidth, title, a.compactCalendar(calendarWidth), agenda, border)
 }
 
 func (a *app) compactCalendar(width int) []term.Line {
@@ -106,7 +106,7 @@ func (a *app) plannerAgenda(width, height int) []term.Line {
 			itemIndex++
 		}
 	}
-	scroll := belgi.Cursor{Index: selected}
+	scroll := widget.Cursor{Index: selected}
 	start, end := scroll.Visible(len(body), height-1)
 	return append([]term.Line{clipLine(heading, width)}, body[start:end]...)
 }
